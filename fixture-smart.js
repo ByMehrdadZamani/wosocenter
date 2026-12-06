@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v2.0 — auto-fetch on opening, compact selectable cards. */
+/* WoSoCenter smart fixture import v3.0 — per-date cache, five-day horizon, instant selection. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -35,20 +35,62 @@
     'as roma':'a-s-rm','juventus':'ywwntws','inter milan':'yntr-myln',
     'ac milan':'ath-myln','servette':'srwt','hacken':'hkhn','oh leuven':'lwwn',
     'leuven':'lwwn','koge':'khwgh','nordsjaelland':'nordsjaelland',
-    'austria wien':'astry-wyn','austria vienna':'astry-wyn'
+    'austria wien':'astry-wyn','austria vienna':'astry-wyn',
+    'ud tenerife':'tnryfh','costa adeje tenerife':'tnryfh','granadilla tenerife':'tnryfh',
+    'rcd espanyol':'spnywl','atletico de madrid':'tltykhw-mdryd','deportivo la coruna abanca':'dpwrtyww-lkhrwny',
+    'deportivo abanca':'dpwrtyww-lkhrwny','real sociedad de futbol':'ryl-swsydd',
+    'levante las planas':'lwnth-bdlwn','badalona women':'lwnth-bdlwn',
+    'brighton and hove albion':'brytwn','london city':'lndn-syty-lywnsz',
+    'olympique lyonnais feminin':'lywn','ol lyon':'lywn',
+    'montpellier herault':'mwn-plyh','montpellier herault sc':'mwn-plyh',
+    'paris saint-germain':'prysn-jrmn','paris saint germain fc':'prysn-jrmn',
+    'rc lens':'lns','rc strasbourg':'strsbwrg','rc strasbourg alsace':'strsbwrg',
+    'olympique de marseille':'mrsy-2','le havre ac':'lw-awr','le havre athletic club':'lw-awr',
+    'sl benfica':'bnfykh','sport lisboa e benfica':'bnfykh','bayern munchen':'bayern-munich',
+    'fc bayern munchen':'bayern-munich','fc bayern munich':'bayern-munich',
+    'eintracht frankfurt frauen':'ayntrkht-frnkhfwrt','bk hacken':'hkhn',
+    'oud heverlee leuven':'lwwn','hb koge':'khwgh','servette chenois':'srwt',
+    'servette chenois feminin':'srwt','servette fc chenois':'srwt',
+    'internazionale':'yntr-myln','inter':'yntr-myln','milan':'ath-myln',
+    'juventus fc':'ywwntws','fiorentina':'fywrntyn','sassuolo':'sswlw',
+    'bayer leverkusen':'byr-lwrkhwzn','hoffenheim':'hwfnhym','tsg hoffenheim':'hwfnhym',
+    'freiburg':'frybwrg','rb leipzig':'lypzysh','werder bremen':'wrdrbrmn',
+    'hamburger sv':'hmbwrg','hamburg':'hmbwrg','fc koln':'khln','1 fc koln':'khln',
+    'nurnberg':'nwrnbrg','1 fc nurnberg':'nwrnbrg','stuttgart':'shtwtgrt',
+    'napoli':'npwly','lazio':'ltzyw','parma':'prm','fc como':'f-sy-khwmw','como':'f-sy-khwmw',
+    'ternana':'trnn','mainz':'mynz'
   };
   const normalize = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-    .replace(/[^a-z0-9]+/g,' ').replace(/\b(soccer|women|womens|ladies|femenino|femenina|feminines|feminine)\b/g,' ')
+    .replace(/women[’']s/g,'women').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ')
+    .replace(/\b(soccer|women|womens|ladies|femenino|femenina|feminines|feminine|feminin|frauen)\b/g,' ')
     .replace(/\s+/g,' ').trim();
-  const variants = s => { const n=normalize(s);return [n,n.replace(/\b(fc|cf|sc|afc|wfc)\b/g,' ').replace(/\s+/g,' ').trim()]; };
+  const variants = s => { const n=normalize(s);return [...new Set([n,n.replace(/\b(fc|cf|sc|afc|wfc)\b/g,' ').replace(/\s+/g,' ').trim()])].filter(Boolean); };
+  // Resolve the provider ID first; explicitly curated aliases outrank duplicate bank names.
+  // Never fuzzy-match one club to a different club.
+  const aliasIndex=new Map();
+  for(const [name,id] of Object.entries(ALIASES)){
+    const key=normalize(name);
+    if(key)aliasIndex.set(key,id);
+  }
   function resolveTeam(team, catalogue) {
-    const keys=[...variants(team?.id),...variants(team?.name)].filter(Boolean);
-    const candidates=new Set();
-    for(const k of keys) {
-      if(ALIASES[k]&&catalogue.some(t=>t.id===ALIASES[k]))candidates.add(ALIASES[k]);
-      for(const t of catalogue)if([...variants(t.id),...variants(t.nameEn)].filter(Boolean).includes(k))candidates.add(t.id);
+    const byId=new Map(catalogue.filter(t=>t.image).map(t=>[t.id,t]));
+    for(const raw of [team?.id,team?.name]){
+      for(const k of variants(raw)){
+        const id=aliasIndex.get(k);
+        if(id&&byId.has(id))return id;
+      }
     }
-    return candidates.size===1?[...candidates][0]:'';
+    for(const raw of [team?.id,team?.name]){
+      if(byId.has(raw))return raw;
+      const keys=variants(raw);
+      for(const key of keys){
+        const matches=[...byId.values()].filter(t=>[...variants(t.id),...variants(t.nameEn)].includes(key));
+        if(matches.length===1)return matches[0].id;
+      }
+      const exact=[...byId.values()].filter(t=>t.name===raw);
+      if(exact.length===1)return exact[0].id;
+    }
+    return '';
   }
   const iranDay = now => {
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
@@ -63,6 +105,36 @@
     if(!time||!Number.isFinite(Date.parse(time)))return '';
     return new Intl.DateTimeFormat('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(time));
   };
+  // The cache belongs to the current Iran calendar day, separately for each date and league.
+  // Empty successful results are cached too. Failed requests never enter the cache.
+  const CACHE_KEY='woso-smart-fixtures-cache-v3';
+  let dayCache={day:'',entries:{}};
+  function validMatches(matches,league){
+    return Array.isArray(matches)&&matches.every(m=>m&&typeof m.id==='string'&&m.league===league&&
+      m.homeTeam&&typeof m.homeTeam==='object'&&m.awayTeam&&typeof m.awayTeam==='object');
+  }
+  function cacheForToday(){
+    const today=iranDay(new Date());
+    if(dayCache.day!==today){
+      dayCache={day:today,entries:{}};
+      try{
+        const saved=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
+        if(saved?.day===today&&saved.entries&&typeof saved.entries==='object'&&!Array.isArray(saved.entries))dayCache=saved;
+        else localStorage.removeItem(CACHE_KEY);
+      }catch(_){}
+    }
+    return dayCache;
+  }
+  function cached(date,league){
+    const value=cacheForToday().entries[date+'|'+league];
+    return validMatches(value,league)?value:null;
+  }
+  function remember(date,league,matches,requestDay){
+    const cache=cacheForToday();
+    if(cache.day!==requestDay)return;
+    cache.entries[date+'|'+league]=matches;
+    try{localStorage.setItem(CACHE_KEY,JSON.stringify(cache));}catch(_){}
+  }
   const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
   const fa=n=>Number(n).toLocaleString('fa-IR');
 
@@ -80,17 +152,14 @@
     const cardViews=new Map();
     const say=(value,error=false)=>{status.textContent=value;status.dataset.error=String(error);};
     const selected=()=>rows.filter(r=>r.selected);
-    const eligible=r=>r.left&&r.right&&r.left!==r.right&&r.time;
+    const eligible=r=>Boolean(r.left&&r.right&&r.left!==r.right&&r.time);
     const clockIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-    const editIcon='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 11-11a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
-    const asciiTime=s=>String(s||'').replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-1776)).replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));
-
     function updateSummary(){
-      const picks=selected(),pending=picks.filter(r=>!eligible(r)).length,needed=Math.ceil(picks.length/MAX_GAMES);
-      summary.textContent=picks.length?fa(picks.length)+' بازی انتخاب شد · '+fa(needed)+' صفحه جدید'+(pending?' · '+fa(pending)+' نیازمند تکمیل':''):'۰ بازی انتخاب شده';
-      applyButton.disabled=busy||!picks.length||pending>0||project.pages.length+needed>40;
-      selectAll.disabled=busy||!rows.length;
-      selectAll.textContent=rows.length&&rows.every(r=>r.selected)?'لغو همه':'انتخاب همه';
+      const picks=selected(),available=rows.filter(eligible),needed=Math.ceil(picks.length/MAX_GAMES);
+      summary.textContent=picks.length?fa(picks.length)+' بازی انتخاب شد · '+fa(needed)+' صفحه جدید':'۰ بازی انتخاب شده';
+      applyButton.disabled=busy||!picks.length||project.pages.length+needed>40;
+      selectAll.disabled=busy||!available.length;
+      selectAll.textContent=available.length&&available.every(r=>r.selected)?'لغو همه':'انتخاب همه';
       if(picks.length&&project.pages.length+needed>40)summary.textContent+=' · از سقف ۴۰ صفحه بیشتر است.';
     }
     function imageBadge(parent,asset,fallback){
@@ -104,14 +173,6 @@
       name.dir='auto';name.title=name.textContent;
       imageBadge(logo,team,'⚽');wrap.append(logo,name);return wrap;
     }
-    function teamPicker(row,side,team,onChange){
-      const wrap=el('label','smart-team-select'),caption=el('span','',team?.name||'تیم نامشخص'),select=el('select');
-      caption.dir='auto';select.setAttribute('aria-label','لوگوی '+caption.textContent);
-      const empty=el('option','','لوگو را انتخاب کنید');empty.value='';select.append(empty);
-      for(const t of [...teams].sort((a,b)=>a.name.localeCompare(b.name,'fa'))){const o=el('option','',t.name);o.value=t.id;select.append(o);}
-      select.value=row[side];select.addEventListener('change',()=>{row[side]=select.value;onChange();});
-      wrap.append(caption,select);return wrap;
-    }
     function renderCard(row,index){
       const item=el('article','smart-result'),button=el('button','smart-card-select'),check=el('span','smart-check');
       button.type='button';check.setAttribute('aria-hidden','true');
@@ -123,50 +184,32 @@
       meta.append(number,league,time);
       const pair=el('span','smart-teams');
       button.append(check,meta,pair);
-      const edit=el('button','smart-card-edit');edit.type='button';edit.innerHTML=editIcon;
-      edit.setAttribute('aria-label','اصلاح لوگو یا ساعت مسابقه '+fa(index+1));
-      edit.title='اصلاح لوگو یا ساعت';
-      const panel=el('div','smart-edit-panel');panel.id='smart-fixture-edit-'+index;
-      edit.setAttribute('aria-controls',panel.id);
-      panel.hidden=!row.editing;
-      const hint=el('p','smart-edit-hint','در صورت نیاز، لوگو یا ساعت (به وقت ایران) را اصلاح کنید.');
-      const selectors=el('div','smart-pair');
-      const timeWrap=el('label','smart-time-edit','ساعت (به وقت ایران)');
-      const field=el('input');field.type='time';field.value=asciiTime(row.time);
-      timeWrap.append(field);
-      let lastLeft=null,lastRight=null;
+      const available=eligible(row);
+      const leftName=teams.find(t=>t.id===row.left)?.name||row.home?.name||'تیم اول';
+      const rightName=teams.find(t=>t.id===row.right)?.name||row.away?.name||'تیم دوم';
+      const description=leftName+' مقابل '+rightName+'، '+(row.time||'ساعت نامشخص');
+      pair.append(teamView(row.left,row.home),el('span','smart-vs','VS'),teamView(row.right,row.away));
+      timeText.textContent=row.time||'نامشخص';
+      item.dataset.incomplete=String(!available);
+      button.disabled=!available;
       function syncCard(){
-        item.dataset.selected=String(row.selected);item.dataset.incomplete=String(!eligible(row));
+        item.dataset.selected=String(row.selected);
         button.setAttribute('aria-pressed',String(row.selected));
-        button.setAttribute('aria-label',(row.selected?'لغو انتخاب ':'انتخاب ')+(teams.find(t=>t.id===row.left)?.name||row.home?.name||'تیم اول')+' مقابل '+(teams.find(t=>t.id===row.right)?.name||row.away?.name||'تیم دوم')+'، '+(row.time||'ساعت نامشخص'));
+        button.setAttribute('aria-label',(row.selected?'لغو انتخاب ':'انتخاب ')+description);
         check.textContent=row.selected?'✓':'';
-        timeText.textContent=row.time||'نامشخص';
-        if(lastLeft!==row.left||lastRight!==row.right){
-          pair.replaceChildren(teamView(row.left,row.home),el('span','smart-vs','VS'),teamView(row.right,row.away));
-          lastLeft=row.left;lastRight=row.right;
-        }
-        edit.setAttribute('aria-expanded',String(Boolean(row.editing)));
-        panel.hidden=!row.editing;
       }
-      function change(){syncCard();updateSummary();}
-      function setEditing(value){
-        row.editing=Boolean(value);panel.hidden=!row.editing;edit.setAttribute('aria-expanded',String(row.editing));
-        if(row.editing&&!selectors.children.length){
-          selectors.append(teamPicker(row,'left',row.home,change),teamPicker(row,'right',row.away,change));
-        }
-      }
-      panel.append(hint,selectors,timeWrap);
-      field.addEventListener('input',()=>{row.time=field.value.replace(/d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);change();});
       button.addEventListener('click',()=>{
+        if(!available)return;
         row.selected=!row.selected;
-        if(row.selected&&!eligible(row))setEditing(true);
-        // Keep the user's existing manual correction open if they deliberately edited it.
-        change();
+        syncCard();updateSummary();
       });
-      edit.addEventListener('click',()=>setEditing(!row.editing));
-      item.append(button,edit,panel);syncCard();
-      if(row.editing)setEditing(true);
-      cardViews.set(row,{sync:syncCard,setEditing});
+      item.append(button);
+      if(!available){
+        const reason=!row.left||!row.right||row.left===row.right?'لوگوی یکی از تیم‌ها در بانک تطبیق داده نشد':'ساعت مسابقه هنوز مشخص نیست';
+        item.append(el('div','smart-unavailable',reason+' · افزودن خودکار ممکن نیست'));
+        button.title=reason;
+      }
+      syncCard();cardViews.set(row,{sync:syncCard});
       return item;
     }
     function renderRows(){
@@ -193,9 +236,9 @@
       if(!teams.length||!flags.length){message('بانک لوگوها هنوز بارگذاری نشده است؛ کمی صبر کنید.','warning');return;}
       if(dialog.open)return;
       const today=iranDay(new Date());date.replaceChildren();
-      for(const offset of [-1,0,1]){
+      for(const offset of [-1,0,1,2,3,4,5]){
         const day=offsetDay(today,offset),p=dateLabel(day);
-        const option=el('option','',({[-1]:'دیروز',[0]:'امروز',[1]:'فردا'})[offset]+' · '+p.weekDay+' '+p.monthDay);
+        const option=el('option','',(({[-1]:'دیروز',[0]:'امروز',[1]:'فردا'})[offset]||fa(offset)+' روز دیگر')+' · '+p.weekDay+' '+p.monthDay);
         option.value=day;date.append(option);
       }
       date.value=today;dialog.showModal();
@@ -204,47 +247,58 @@
     async function fetchFixtures(keys=allLeagues,preserve=false){
       const previous=preserve?rows.slice():[];
       invalidate(!preserve);
-      const token=generation,currentDate=date.value;controller=new AbortController();const mainSignal=controller.signal;
-      setBusy(true);say('دریافت از '+fa(keys.length)+' رقابت…');
-      progress.max=keys.length;progress.value=0;progressText.textContent='۰ از '+fa(keys.length)+' لیگ';
-      const next=[],errors=[];
-      let cursor=0,finished=0;
-      // Only two simultaneous Worker requests; the Worker also caches upstream data.
-      // Avoid firing every provider request at once on a quota-limited API key.
-      async function runQueue(){
-        while(cursor<keys.length&&token===generation&&!mainSignal.aborted){
-          const league=keys[cursor++],url=new URL(ENDPOINT);
-          url.searchParams.set('league',league);url.searchParams.set('date',currentDate);
-          const timeout=new AbortController(),abort=()=>timeout.abort();
-          mainSignal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,28000);
-          try{
-            const r=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:timeout.signal});const data=await r.json();
-            if(token!==generation)return;
-            if(!r.ok||data?.success!==true||!Array.isArray(data.matches)||data.league!==league||data.date!==currentDate)throw Error(data?.errorCode||'FETCH_ERROR');
-            for(const m of data.matches){
-              if(!m||typeof m.id!=='string'||m.league!==league||!m.homeTeam||!m.awayTeam)continue;
-              const left=resolveTeam(m.homeTeam,teams),right=resolveTeam(m.awayTeam,teams),time=timeLabel(m.startTime);
-              next.push({id:m.id,league,left,right,time,sortTime:typeof m.startTime==='string'&&Number.isFinite(Date.parse(m.startTime))?m.startTime:'9999',home:m.homeTeam,away:m.awayTeam,selected:false,editing:false});
-            }
-          }catch(e){
-            if(token!==generation)return;
-            errors.push({league,reason:e?.message==='RATE_OR_QUOTA_LIMIT'?'سقف API':e?.name==='AbortError'?'اتمام زمان':'خطای دریافت'});
-          }finally{
-            clearTimeout(timer);mainSignal.removeEventListener('abort',abort);
-            if(token===generation){finished++;progress.value=finished;progressText.textContent=fa(finished)+' از '+fa(keys.length)+' لیگ بررسی شد';}
-          }
+      const token=generation,currentDate=date.value,requestDay=iranDay(new Date());
+      const next=[],errors=[],missing=[];
+      function addMatches(league,matches){
+        for(const m of matches){
+          const left=resolveTeam(m.homeTeam,teams),right=resolveTeam(m.awayTeam,teams),time=timeLabel(m.startTime);
+          next.push({id:m.id,league,left,right,time,sortTime:typeof m.startTime==='string'&&Number.isFinite(Date.parse(m.startTime))?new Date(m.startTime).toISOString():'9999',home:m.homeTeam,away:m.awayTeam,selected:false});
         }
       }
-      await Promise.all(Array.from({length:Math.min(2,keys.length)},runQueue));
+      for(const league of keys){
+        const hit=cached(currentDate,league);
+        if(hit!==null)addMatches(league,hit);else missing.push(league);
+      }
+      const cacheCount=keys.length-missing.length;
+      if(missing.length){
+        controller=new AbortController();const mainSignal=controller.signal;
+        setBusy(true);say('دریافت از '+fa(missing.length)+' رقابت…'+(cacheCount?' · '+fa(cacheCount)+' از حافظه':''));
+        progress.max=missing.length;progress.value=0;progressText.textContent='۰ از '+fa(missing.length)+' لیگ';
+        let cursor=0,finished=0;
+        // Only two simultaneous Worker requests; never request a successfully cached league.
+        async function runQueue(){
+          while(cursor<missing.length&&token===generation&&!mainSignal.aborted){
+            const league=missing[cursor++],url=new URL(ENDPOINT);
+            url.searchParams.set('league',league);url.searchParams.set('date',currentDate);
+            const timeout=new AbortController(),abort=()=>timeout.abort();
+            mainSignal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,28000);
+            try{
+              const r=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:timeout.signal});const data=await r.json();
+              if(!r.ok||data?.success!==true||data.league!==league||data.date!==currentDate||!validMatches(data.matches,league))throw Error(data?.errorCode||'FETCH_ERROR');
+              remember(currentDate,league,data.matches,requestDay);
+              if(token!==generation)return;
+              addMatches(league,data.matches);
+            }catch(e){
+              if(token!==generation)return;
+              errors.push({league,reason:e?.message==='RATE_OR_QUOTA_LIMIT'?'سقف API':e?.name==='AbortError'?'اتمام زمان':'خطای دریافت'});
+            }finally{
+              clearTimeout(timer);mainSignal.removeEventListener('abort',abort);
+              if(token===generation){finished++;progress.value=finished;progressText.textContent=fa(finished)+' از '+fa(missing.length)+' لیگ بررسی شد';}
+            }
+          }
+        }
+        await Promise.all(Array.from({length:Math.min(2,missing.length)},runQueue));
+      }
       if(token!==generation)return;
       const previousMap=new Map(previous.map(r=>[r.league+'|'+r.id,r]));
       rows=[...new Map([...previous,...next.map(r=>previousMap.get(r.league+'|'+r.id)||r)].map(r=>[r.league+'|'+r.id,r])).values()]
         .sort((a,b)=>a.sortTime.localeCompare(b.sortTime)||a.id.localeCompare(b.id));
       resultDate=currentDate;controller=null;failed=errors;setBusy(false);renderRows();
       const incomplete=rows.filter(r=>!eligible(r)).length;
-      const count=fa(rows.length)+' مسابقه';
-      let msg=rows.length?count+' · برای انتخاب روی کارت بزنید':'۰ مسابقه دریافت شد';
-      if(incomplete)msg+=' · '+fa(incomplete)+' نیازمند تکمیل';
+      let msg=rows.length?fa(rows.length)+' مسابقه · برای انتخاب روی کارت بزنید':'۰ مسابقه دریافت شد';
+      if(!missing.length)msg+=' · از حافظه، بدون درخواست جدید';
+      else if(cacheCount)msg+=' · '+fa(cacheCount)+' لیگ از حافظه';
+      if(incomplete)msg+=' · '+fa(incomplete)+' غیرقابل افزودن';
       if(errors.length){msg+=' · '+fa(errors.length)+' لیگ ناموفق';status.title=errors.map(e=>LEAGUES[e.league][0]+' ('+e.reason+')').join('، ');retry.hidden=false;retry.title=status.title;}
       else {status.title='';retry.title='';}
       say(msg,errors.length>0);
@@ -274,8 +328,9 @@
     dialog.addEventListener('close',()=>{if(!dialog.open)invalidate();});
     retry.addEventListener('click',()=>{if(!busy&&failed.length)void fetchFixtures(failed.map(e=>e.league),true);});
     selectAll.addEventListener('click',()=>{
-      const all=rows.every(r=>r.selected);
-      rows.forEach(r=>{r.selected=!all;const view=cardViews.get(r);if(r.selected&&!eligible(r))view?.setEditing(true);view?.sync();});
+      if(busy)return;
+      const available=rows.filter(eligible),all=available.every(r=>r.selected);
+      available.forEach(r=>{r.selected=!all;cardViews.get(r)?.sync();});
       updateSummary();
     });
     applyButton.addEventListener('click',createPages);

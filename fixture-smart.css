@@ -1,15 +1,15 @@
-/* WoSoCenter smart fixtures v2.0 — compact match-first layout. */
+/* WoSoCenter smart fixtures v3.0 — warm flame accent and instant match selection. */
 #smartFixtureOpen.smart-gold-btn{
   width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;
-  min-height:46px;position:relative;overflow:hidden;padding:10px 12px;border:1px solid #e2b853;border-radius:12px;
-  background:linear-gradient(112deg,#9b641b 0%,#d89e37 32%,#f6df92 65%,#c99735 100%);
-  color:#281a06;font-weight:850;font-size:13px;letter-spacing:0;
-  box-shadow:0 4px 14px #b58b3533,inset 0 1px 0 #fff8cc91;
-  transition:filter .18s,transform .18s,box-shadow .18s;isolation:isolate
+  min-height:46px;position:relative;overflow:hidden;padding:10px 12px;border:1px solid #efae4c;border-radius:12px;
+  background:radial-gradient(ellipse at 12% 100%,#e37b223d 0%,transparent 65%),linear-gradient(112deg,#9a350d 0%,#b4480f 45%,#ad4b12 100%);
+  color:#fff5da;font-weight:850;font-size:13px;letter-spacing:0;
+  box-shadow:0 3px 12px #db711633,inset 0 1px 0 #ffc96c66;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:none;isolation:isolate
 }
-#smartFixtureOpen.smart-gold-btn svg{flex:none}
-#smartFixtureOpen.smart-gold-btn:hover{filter:brightness(1.09);box-shadow:0 4px 20px #c38b395c}
-#smartFixtureOpen.smart-gold-btn:active{transform:translateY(1px)}
+#smartFixtureOpen.smart-gold-btn svg{flex:none;filter:drop-shadow(0 1px 3px #74400d80)}
+@media(hover:hover) and (pointer:fine){#smartFixtureOpen.smart-gold-btn:hover{filter:brightness(1.09);box-shadow:0 4px 16px #db711650}}
+#smartFixtureOpen.smart-gold-btn:active{filter:brightness(.94)}
 #smartFixtureOpen.smart-gold-btn:focus-visible{outline:2px solid #eac15e;outline-offset:3px}
 #smartFixtureDialog{
   box-sizing:border-box;width:min(640px,calc(100vw - 20px));height:min(90dvh,790px);max-height:calc(100dvh - 20px);
@@ -24,9 +24,9 @@
 #smartFixtureDialog .smart-title{display:flex;align-items:center;gap:7px;min-width:0}
 #smartFixtureDialog .smart-title h2{margin:0;font-size:16px;line-height:1.6;font-weight:850}
 #smartFixtureDialog .smart-online-dot{width:8px;height:8px;flex:none;background:var(--smart-gold);border-radius:50%;box-shadow:0 0 0 3px #d4a84e24}
-#smartFixtureDialog .smart-icon-button,#smartFixtureDialog .smart-card-edit{display:grid;place-items:center;flex:none;border:1px solid var(--edge);background:var(--input);color:var(--muted);border-radius:8px;padding:0;cursor:pointer}
+#smartFixtureDialog .smart-icon-button{display:grid;place-items:center;flex:none;border:1px solid var(--edge);background:var(--input);color:var(--muted);border-radius:8px;padding:0;cursor:pointer}
 #smartFixtureDialog .smart-icon-button{width:32px;height:32px}
-#smartFixtureDialog .smart-icon-button:hover,#smartFixtureDialog .smart-card-edit:hover{color:var(--text);border-color:var(--violet)}
+#smartFixtureDialog .smart-icon-button:hover{color:var(--text);border-color:var(--violet)}
 #smartFixtureDialog .smart-date-wrap{display:flex;align-items:center;gap:4px;padding:0 7px;border:1px solid var(--edge);border-radius:8px;color:var(--muted);background:var(--input);min-width:0}
 #smartFixtureDialog .smart-date-wrap svg{flex:none}
 #smartFixtureDialog .smart-date-wrap select{width:auto;max-width:100%;min-width:0;background:transparent;color:var(--text);border:0;padding:5px 2px;font:inherit;font-size:11px;min-height:30px}
@@ -53,16 +53,18 @@
 #smartFixtureDialog .smart-empty-symbol{font-size:27px;color:var(--smart-gold)}
 #smartFixtureDialog .smart-result{
   flex:none;min-width:0;display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;padding:3px;
-  border:1px solid var(--edge);border-radius:11px;background:var(--panel2);transition:background .15s,border-color .15s,box-shadow .15s
+  border:1px solid var(--edge);border-radius:11px;background:var(--panel2);transition:none
 }
 #smartFixtureDialog .smart-result[data-selected=true]{border-color:var(--smart-green);background:color-mix(in srgb,var(--smart-green) 14%,var(--panel2));box-shadow:inset 0 0 0 1px #27ad6937}
 #smartFixtureDialog .smart-card-select{
   display:grid;grid-template-columns:23px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 6px;align-items:center;
-  flex:1;min-width:0;min-height:59px;background:transparent;border:0;border-radius:7px;color:var(--text);cursor:pointer;padding:4px 5px;text-align:right;font:inherit
+  flex:1;min-width:0;min-height:59px;background:transparent;border:0;border-radius:7px;color:var(--text);cursor:pointer;padding:4px 5px;text-align:right;font:inherit;transition:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
-#smartFixtureDialog .smart-card-select:hover{background:color-mix(in srgb,var(--input) 55%,transparent)}
-#smartFixtureDialog .smart-result[data-selected=true] .smart-card-select:hover{background:color-mix(in srgb,var(--smart-green) 9%,transparent)}
-#smartFixtureDialog .smart-card-select:focus-visible,#smartFixtureDialog .smart-card-edit:focus-visible{outline:2px solid var(--violet);outline-offset:-1px}
+@media(hover:hover) and (pointer:fine){
+ #smartFixtureDialog .smart-card-select:not(:disabled):hover{background:color-mix(in srgb,var(--input) 55%,transparent)}
+ #smartFixtureDialog .smart-result[data-selected=true] .smart-card-select:hover{background:color-mix(in srgb,var(--smart-green) 9%,transparent)}
+}
+#smartFixtureDialog .smart-card-select:focus-visible{outline:2px solid var(--violet);outline-offset:-1px}
 #smartFixtureDialog .smart-check{grid-column:1;grid-row:1/3;display:grid;place-items:center;justify-self:center;width:20px;height:20px;border:1.5px solid var(--muted);border-radius:50%;color:#fff;font-size:13px;font-weight:900;line-height:1}
 #smartFixtureDialog .smart-result[data-selected=true] .smart-check{background:var(--smart-green);border-color:var(--smart-green)}
 #smartFixtureDialog .smart-card-meta{grid-column:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;align-items:center;min-width:0;font-size:10px;color:var(--muted);line-height:1.5}
@@ -79,17 +81,9 @@
 #smartFixtureDialog .smart-team-logo img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #smartFixtureDialog .smart-team-name{font-size:11px;font-weight:750;line-height:1.45;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #smartFixtureDialog .smart-vs{font-size:9px;color:var(--muted);text-align:center;direction:ltr}
-#smartFixtureDialog .smart-card-edit{width:31px;align-self:stretch;border-color:transparent;background:transparent}
-#smartFixtureDialog .smart-card-edit svg{width:15px;height:15px}
-#smartFixtureDialog .smart-result[data-incomplete=true] .smart-card-edit{color:var(--smart-gold)}
-#smartFixtureDialog .smart-edit-panel{flex:0 0 100%;min-width:0;padding:8px;border-top:1px solid var(--edge)}
-#smartFixtureDialog .smart-edit-hint{margin:0 0 7px;color:var(--muted);font-size:10px;line-height:1.6}
-#smartFixtureDialog .smart-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
-#smartFixtureDialog .smart-team-select{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11px}
-#smartFixtureDialog .smart-team-select span{overflow-wrap:anywhere;line-height:1.4;color:var(--muted)}
-#smartFixtureDialog .smart-edit-panel select,#smartFixtureDialog .smart-edit-panel input{width:100%;min-width:0;min-height:34px;border:1px solid var(--edge);border-radius:7px;background:var(--input);color:var(--text);font:inherit;font-size:12px;padding:5px}
-#smartFixtureDialog .smart-time-edit{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px}
-#smartFixtureDialog .smart-time-edit input{max-width:112px}
+#smartFixtureDialog .smart-card-select:disabled{cursor:default;opacity:.72;background:transparent}
+#smartFixtureDialog .smart-result[data-incomplete=true] .smart-check{opacity:.35}
+#smartFixtureDialog .smart-unavailable{flex:0 0 100%;font-size:10px;line-height:1.55;color:var(--smart-gold);padding:2px 6px}
 #smartFixtureDialog .smart-footer{flex:none;padding:7px 13px 10px;border-top:1px solid var(--edge);background:var(--panel);display:grid;gap:6px}
 #smartFixtureDialog .smart-summary{font-size:11px;color:var(--text);line-height:1.6}
 #smartFixtureDialog .smart-apply{display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;border:1px solid #26965e;background:linear-gradient(110deg,#138657,#21a96a);color:white;font-weight:800;border-radius:10px}
@@ -104,7 +98,6 @@
  #smartFixtureDialog .smart-footer{padding:5px 9px 8px;gap:4px}
  #smartFixtureDialog .smart-card-select{grid-template-columns:20px minmax(0,1fr);gap:3px 4px;padding:3px}
  #smartFixtureDialog .smart-check{width:18px;height:18px;font-size:12px}
- #smartFixtureDialog .smart-card-edit{width:27px}
  #smartFixtureDialog .smart-card-meta{font-size:9px;gap:3px}
  #smartFixtureDialog .smart-league-label img{width:12px;height:12px}
  #smartFixtureDialog .smart-team-logo{width:34px;height:33px}
@@ -113,5 +106,5 @@
  #smartFixtureDialog .smart-team{gap:3px}
  #smartFixtureDialog .smart-time{font-size:10px}
 }
-@media(max-width:360px){#smartFixtureDialog .smart-team-logo{width:30px;height:30px}#smartFixtureDialog .smart-card-edit{width:24px}#smartFixtureDialog .smart-zone{font-size:9px}#smartFixtureDialog .smart-card-meta{gap:2px}}
+@media(max-width:360px){#smartFixtureDialog .smart-team-logo{width:30px;height:30px}#smartFixtureDialog .smart-zone{font-size:9px}#smartFixtureDialog .smart-card-meta{gap:2px}}
 @media(prefers-reduced-motion:reduce){#smartFixtureOpen.smart-gold-btn,#smartFixtureDialog .smart-result{transition:none}#smartFixtureDialog .smart-spinner{animation:none}}

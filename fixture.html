@@ -12,8 +12,8 @@
   <script src="fixture-countries.js?v=5.0.0-mobile" defer></script>
   <script src="app.js?v=6.11.0" defer></script>
   <script src="fixture-reorder.js?v=1.0.1" defer></script>
-  <link rel="stylesheet" href="fixture-smart.css?v=2.0.0" />
-  <script src="fixture-smart.js?v=2.0.0" defer></script>
+  <link rel="stylesheet" href="fixture-smart.css?v=3.0.0" />
+  <script src="fixture-smart.js?v=3.0.0" defer></script>
 <style>
 /* A meaningful first frame while the deferred editor code and poster images load. */
 .woso-firstpaint-host{position:relative;isolation:isolate}
@@ -175,7 +175,7 @@
       </nav>
       <div class="tab-content" id="gamesTab">
         <button id="smartFixtureOpen" class="btn smart-gold-btn" type="button">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/><circle cx="12" cy="12" r="5"/><path d="m10 12 1.5 1.5L14 10.5"/></svg>
+          <svg class="smart-flame" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 5 5.2 6.1 5 10 1.4-.8 2-2 2-3.5 2 2.4 3 4.6 2 7.8C19.8 20 16.3 22 12 22c-4.9 0-8.5-3.2-8.5-7.5 0-3.1 1.4-5.8 4.5-8-.3 2.7.5 4.1 1.7 4.8C9.2 7.6 12 6.4 12 2Z" fill="#ffce72" stroke="#ffe2a1"/><path d="M12.5 13c.2 2 3.2 3.1 3.2 5.1a3.7 3.7 0 0 1-7.4 0c0-1.6 1.3-2.8 2.1-3.7.2 1 .8 1.3 1.1 1.4.8-.9 1-1.8 1-2.8Z" fill="#c5480a" stroke="none"/></svg>
           دریافت آنلاین بازی‌های امروز
         </button>
         <div class="subheading"><div class="fixture-match-count"><h2>بازی‌ها</h2><small id="gameCount">۱ از ۶ مسابقه</small></div><div class="fixture-match-actions"><button id="fixtureSortGames" class="btn secondary" type="button" title="مرتب‌سازی براساس ساعت" aria-label="مرتب‌سازی براساس ساعت"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16l4 4 4-4M7 20V4m7 0h7m-7 5h5m-5 5h3"/></svg>مرتب‌سازی</button><button id="addGameBtn" class="btn accent" type="button">＋ افزودن بازی</button></div></div><span class="fixture-sr-only" id="fixtureMatchStatus" role="status" aria-live="polite"></span>
@@ -339,7 +339,7 @@
       <label class="smart-date-wrap" for="smartFixtureDate"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><select id="smartFixtureDate" aria-label="تاریخ مسابقات"></select></label>
       <span class="smart-zone">ساعت به وقت ایران</span>
     </div>
-    <p class="smart-coverage"><span aria-hidden="true">ⓘ</span> فعلاً سری آ ایتالیا و بوندسلیگای آلمان در دسترس نیستند.</p>
+    <p class="smart-coverage"><span aria-hidden="true">ⓘ</span> پوشش: ۵ لیگ · سری آ و بوندسلیگای زنان فعلاً در دسترس نیستند.</p>
     <div class="smart-status-row"><div id="smartFixtureStatus" class="smart-status" role="status" aria-live="polite"></div><button id="smartFixtureRetry" class="smart-retry" type="button" hidden>تلاش مجدد</button></div>
   </header>
   <div class="smart-body">
