@@ -9,7 +9,7 @@
   <link rel="preload" href="assets/fonts/files/Ario-Dots1.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="assets/fonts/fonts.css?v=4.1" />
   <link rel="stylesheet" href="styles.css?v=6.9" />
-  <script src="fixture-countries.js?v=3.0.0-mobile" defer></script>
+  <script src="fixture-countries.js?v=4.0.0-mobile" defer></script>
   <script src="app.js?v=6.11.0" defer></script>
 <style>
 /* A meaningful first frame while the deferred editor code and poster images load. */
@@ -48,6 +48,8 @@
  #gamesTab .subheading{overscroll-behavior:contain;}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+#fixtureDateMode{display:flex;align-items:center;gap:8px;margin:12px 0 2px;color:var(--text);font-size:12px;line-height:1.6;cursor:pointer}
+#fixtureDateMode input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--violet)}
 </style>
 <link rel="stylesheet" href="woso-download.css?v=6.1.0">
 <script defer src="woso-download.js?v=6.1.0"></script>
@@ -84,6 +86,8 @@
       </div>
       <div class="tab-content hidden" id="headerTab">
         <div class="settings-group"><h2>تاریخ بالای تصویر</h2>
+          <label id="fixtureDateMode"><input id="fixtureAutoDate" type="checkbox" checked /> تاریخ خودکار امروز (به وقت ایران)</label>
+          <p class="hint compact">با ویرایش دستی روز یا تاریخ، حالت خودکار خاموش می‌شود.</p>
           <div class="two-col"><label>روز هفته<input id="weekDay" maxlength="22" type="text" placeholder="شنبه" /></label><label>روز و ماه<input id="monthDay" maxlength="22" type="text" placeholder="۱۶ آبان" /></label></div>
           <div class="two-col"><label>رنگ روز هفته<button type="button" class="color-trigger" data-global-color="dayColor"></button></label><label>رنگ روز و ماه<button type="button" class="color-trigger" data-global-color="dateColor"></button></label></div>
           <div class="two-col"><label>فونت روز هفته<button id="dayFontPick" type="button" class="font-pick" data-global-font="dayFont" aria-label="انتخاب فونت"></button></label><label>فونت روز و ماه<button id="dateFontPick" type="button" class="font-pick" data-global-font="dateFont" aria-label="انتخاب فونت"></button></label></div>

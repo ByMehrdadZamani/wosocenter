@@ -257,7 +257,7 @@
       if(!active(job)||job.running)return;
       try{await samplePNG(job,scale);}catch(error){console.warn('Fixture size:',error);}
     }
-    if(active(job)&&!job.running&&!job.downloaded)status('حجم‌ها مربوط به فایل واقعی PNG هستند. اگر حجمی در دسترس نبود، دانلود همچنان ممکن است.');
+    if(active(job)&&!job.running&&!job.downloaded&&!job.downloadError)status('حجم‌ها مربوط به فایل واقعی PNG هستند. اگر حجمی در دسترس نبود، دانلود همچنان ممکن است.');
     }finally{job.calculating=false;}
   }
   function status(s){dialog.querySelector('[data-fixture-export-status]').textContent=s;}
@@ -288,7 +288,7 @@
   }
   async function download(scale){
     const job=request,t=generation;if(!job||job.running)return;
-    job.running=true;busy(true);const links=dialog.querySelector('[data-fixture-export-links]');links.replaceChildren();
+    job.running=true;job.downloadError=false;busy(true);const links=dialog.querySelector('[data-fixture-export-links]');links.replaceChildren();
     try{
       for(let i=0;i<job.data.length;i++){
         if(t!==generation||!dialog.open)return;
@@ -299,7 +299,7 @@
         if(i+1<job.data.length)await new Promise(r=>setTimeout(r,350));
       }
       if(t===generation){job.downloaded=true;status('فایل آماده شد. اگر دانلود خودکار شروع نشد، روی لینک دریافت فایل بزنید.');}
-    }catch(e){console.error('Fixture PNG:',e);if(t===generation){status('خطا: '+(e?.message||'ساخت فایل انجام نشد.')+' دوباره تلاش کنید.');for(const el of dialog.querySelectorAll('[data-fixture-export-size]'))if(el.textContent==='در حال محاسبه حجم…')el.textContent='حجم پس از تلاش مجدد مشخص می‌شود';}}
+    }catch(e){job.downloadError=true;console.error('Fixture PNG:',e);if(t===generation){status('خطا: '+(e?.message||'ساخت فایل انجام نشد.')+' دوباره تلاش کنید.');for(const el of dialog.querySelectorAll('[data-fixture-export-size]'))if(el.textContent==='در حال محاسبه حجم…')el.textContent='حجم پس از تلاش مجدد مشخص می‌شود';}}
     finally{if(t===generation&&active(job)){job.running=false;busy(false);if(job.downloaded)void calculateSizes(job);}}
   }
   function install(){
@@ -320,4 +320,108 @@
       openChooser(single?{kind:'single',key:single.dataset.pageDownload}:all?{kind:'all'}:null);
     },true);
   if(document.readyState==='complete')install();else document.addEventListener('DOMContentLoaded',install,{once:true});
+})();
+
+/* Fixture-only v4: compact national icon, neon defaults, Tehran calendar. */
+(() => {
+  'use strict';
+  const patternId = 'neon-blue-pillars';
+  const nationalId = 'woso-national-matches';
+  const toggleId = 'fixtureAutoDate';
+  let installed = false;
+  const format = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext', {
+    timeZone:'Asia/Tehran', weekday:'long', day:'numeric', month:'long'
+  });
+  function today(now = new Date()) {
+    const parts = Object.fromEntries(format.formatToParts(now).map(p=>[p.type,p.value]));
+    return {weekDay:parts.weekday,monthDay:parts.day+' '+parts.month};
+  }
+  function applyDate(data, date = today()) {
+    if (!data || data.fixtureAutoDate !== true) return false;
+    const changed = data.weekDay !== date.weekDay || data.monthDay !== date.monthDay;
+    Object.assign(data,date);
+    return changed;
+  }
+  function install() {
+    if (installed || typeof cleanState !== 'function' || typeof contain !== 'function' || typeof project === 'undefined') return;
+    installed = true;
+    const oldClean = cleanState;
+    const oldDefault = oldClean(null);
+    const legacyDate = data => data?.weekDay === oldDefault.weekDay && data?.monthDay === oldDefault.monthDay;
+    const sameDefault = data => Object.keys(oldDefault).every(k=>JSON.stringify(data?.[k])===JSON.stringify(oldDefault[k]));
+    // Existing customized projects are not reset. A pristine legacy project may adopt the new defaults.
+    const wasPristine = project.pages.length === 1 && sameDefault(project.pages[0].data);
+    const woso = PALETTES.find(p=>p.id==='woso');
+    Object.assign(DEFAULTS,woso?.settings || {},{patternId,patternTintEnabled:true,paletteId:'woso'});
+    const setDefaults = data => Object.assign(data,woso?.settings || {},{patternId,patternTintEnabled:true,paletteId:'woso'});
+    const date = today();
+    function migrate(data,changePattern=false) {
+      if (!data) return;
+      if (changePattern && sameDefault(data)) setDefaults(data);
+      if (typeof data.fixtureAutoDate !== 'boolean') data.fixtureAutoDate = legacyDate(data);
+      applyDate(data,date);
+    }
+    // Migrate only the current pristine default style, never a customized historical design.
+    for (const pg of project.pages) migrate(pg.data,wasPristine);
+    for (const h of history) for (const pg of h.snapshot?.pages || []) migrate(pg.data,wasPristine);
+    cleanState = function(item) {
+      const data = oldClean(item);
+      if (!item) data.fixtureAutoDate = true;
+      else if (typeof item.fixtureAutoDate === 'boolean') data.fixtureAutoDate = item.fixtureAutoDate;
+      else data.fixtureAutoDate = legacyDate(item);
+      applyDate(data);
+      return data;
+    };
+    // Scope the icon sizing to the national competition asset only, keeping all league/team art unchanged.
+    const oldContain = contain;
+    contain = function(c,img,x,y,w,h) {
+      const national = findFlag(nationalId);
+      if (img && national && img.src === national.image && w === 42 && h === 42) {
+        const size = 30; // clock's 28px circle plus 2.7px stroke, rounded to 30px
+        return oldContain(c,img,x+(w-size)/2,y+(h-size)/2,size,size);
+      }
+      return oldContain(c,img,x,y,w,h);
+    };
+    const toggle = document.getElementById(toggleId);
+    function syncToggle() { if (toggle) toggle.checked = state.fixtureAutoDate === true; }
+    const oldSync = syncGlobals;
+    syncGlobals = function() {
+      applyDate(state);
+      const result = oldSync.apply(this,arguments);
+      syncToggle();
+      return result;
+    };
+    // Capture before the original input handlers commit history; manual dates stay manual.
+    for (const id of ['weekDay','monthDay']) document.getElementById(id)?.addEventListener('input',()=>{
+      state.fixtureAutoDate = false;
+      syncToggle();
+    },true);
+    toggle?.addEventListener('change',()=>{
+      state.fixtureAutoDate = toggle.checked;
+      applyDate(state);
+      syncGlobals();
+      commitHistory(toggle.checked?'تاریخ خودکار امروز':'تاریخ دستی');
+    });
+    function refreshToday() {
+      const current = today();
+      let changed = false;
+      for (const pg of project.pages) if (applyDate(pg.data,current)) changed = true;
+      if (!changed) return;
+      if (state.fixtureAutoDate) {
+        document.getElementById('weekDay').value = state.weekDay;
+        document.getElementById('monthDay').value = state.monthDay;
+      }
+      queueRender();
+      if (document.getElementById('pagesDialog')?.open) void refreshPageThumbs();
+      persist();
+    }
+    // Only automatic dates roll forward, including tabs left open overnight.
+    setInterval(refreshToday,30000);
+    window.addEventListener('focus',refreshToday);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshToday();});
+    syncToggle();
+  }
+  document.querySelector('script[src^="app.js?"]')?.addEventListener('load',install,{once:true});
+  if (document.readyState === 'complete') install();
+  else document.addEventListener('DOMContentLoaded',install,{once:true});
 })();
