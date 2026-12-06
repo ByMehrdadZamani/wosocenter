@@ -174,3 +174,24 @@
     rememberOpen();state.matches.splice(0,state.matches.length,...sorted);refreshGames();commitHistory('مرتب‌سازی مسابقات براساس ساعت');announce('مسابقات براساس ساعت مرتب شدند');
   });}
 })();
+
+/* National-match globe: 33px instead of 30px, centered in its original 42px slot. */
+(() => {
+  'use strict';
+  function installGlobeSize() {
+    if (typeof contain !== 'function' || typeof findFlag !== 'function') return;
+    const previousContain = contain;
+    contain = function(c, img, x, y, w, h) {
+      const national = findFlag('woso-national-matches');
+      if (img && national && img.src === national.image && w === 42 && h === 42) {
+        const size = 33;
+        return previousContain.call(this, c, img, x + (w - size) / 2, y + (h - size) / 2, size, size);
+      }
+      return previousContain.apply(this, arguments);
+    };
+    if (typeof queueRender === 'function') queueRender();
+  }
+  // Run after the existing countries extension has installed its 30px sizing rule.
+  if (document.readyState === 'complete') installGlobeSize();
+  else document.addEventListener('DOMContentLoaded', installGlobeSize, {once:true});
+})();
