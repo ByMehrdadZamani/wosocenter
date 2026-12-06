@@ -1,0 +1,351 @@
+name: Install WoSoCenter America logos
+'on':
+  push:
+    branches: [main]
+    paths: ['.github/workflows/install-america-logos.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: woso-america-logo-install
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.repository == 'ByMehrdadZamani/wosocenter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libcairo2
+          python -m pip install 'Pillow>=11,<13' 'CairoSVG>=2.7,<3'
+      - name: Download and verify all 26 logos
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/woso-america"
+          cat > "$RUNNER_TEMP/woso-america/woso_america_sources.py" <<'WOSO_SOURCES'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """Download 2026 NWSL and Gainbridge Super League crests; Python 3 standard library only."""
+          import concurrent.futures, html.parser, json, re, struct, urllib.parse, urllib.request, zipfile
+          from pathlib import Path
+          NWSL='https://www.nwslsoccer.com/teams'
+          USL='https://www.gainbridgesuperleague.com/social-media-directory/'
+          CDN='https://images.nwslsoccer.com/image/private/t_q-best/'
+          USL_CDN='https://vip.sportsengine.com/usl/wp-content/uploads/sites/119/'
+          # id, English name, Persian display name, source path from league site
+          N=[
+          ('angel-city-fc','Angel City FC','انجل سیتی','v1710436088/prd/assets/teams/angel-city-fc.svg'),
+          ('bay-fc','Bay FC','بی اف‌سی','v1790106641/prd/assets/teams/bay-fc.png'),
+          ('boston-legacy-fc','Boston Legacy FC','بوستون لگسی','v1749431607/prd/assets/teams/bos-nation-fc.png'),
+          ('chicago-stars-fc','Chicago Stars FC','شیکاگو استارز','v1776368471/prd/assets/teams/chicago-stars.png'),
+          ('denver-summit-fc','Denver Summit FC','دنور سامیت','v1757004382/prd/assets/teams/denver-summit-fc.png'),
+          ('gotham-fc','Gotham FC','گاتهام','v1768567024/prd/assets/teams/nj-ny-gotham-fc.png'),
+          ('houston-dash','Houston Dash','هیوستون دش','v1710436093/prd/assets/teams/houston-dash.svg'),
+          ('kansas-city-current','Kansas City Current','کانزاس سیتی کارنت','v1710436094/prd/assets/teams/kansas-city-current.svg'),
+          ('north-carolina-courage','North Carolina Courage','کارولینای شمالی کورج','v1712866345/prd/assets/teams/north-carolina-courage.svg'),
+          ('orlando-pride','Orlando Pride','اورلاندو پراید','v1710436099/prd/assets/teams/orlando-pride.svg'),
+          ('portland-thorns-fc','Portland Thorns FC','پورتلند تورنز','v1710436101/prd/assets/teams/portland-thorns-fc.svg'),
+          ('racing-louisville-fc','Racing Louisville FC','ریسینگ لوئیویل','v1710436103/prd/assets/teams/racing-louisville-fc.svg'),
+          ('san-diego-wave-fc','San Diego Wave FC','سن دیگو ویو','v1707154348/stg/assets/teams/san-diego-wave-fc.svg'),
+          ('seattle-reign-fc','Seattle Reign FC','سیاتل رین','v1710436107/prd/assets/teams/seattle-reign.svg'),
+          ('utah-royals-fc','Utah Royals FC','یوتا رویالز','v1710436109/prd/assets/teams/utah-royals-fc.svg'),
+          ('washington-spirit','Washington Spirit','واشینگتن اسپیریت','v1712866158/prd/assets/teams/washington-spirit.svg')]
+          U=[
+          ('brooklyn-fc','Brooklyn FC','بروکلین','2023/11/Brooklyn-FC-crest-2.png'),
+          ('carolina-ascent-fc','Carolina Ascent FC','کارولینا اسنت','2024/04/CAROLINA_ASCENT_25x25.png'),
+          ('dallas-trinity-fc','Dallas Trinity FC','دالاس ترینیتی','2024/05/DTFC-50x50-1-e1715271145734.png'),
+          ('dc-power-fc','DC Power FC','دی‌سی پاور','2024/06/DC-Power-25x25-1.png'),
+          ('fort-lauderdale-united-fc','Fort Lauderdale United FC','فورت لادردیل یونایتد','2024/02/FTL-UTD-identity-1.png'),
+          ('lexington-sc','Lexington SC','لکسینگتون','2023/10/lex-logo.png'),
+          ('sporting-jax','Sporting JAX','اسپورتینگ جکس','2023/12/PRIMARY-CREST-TM-1-2.png'),
+          ('tampa-bay-sun-fc','Tampa Bay Sun FC','تمپا بی سان','2023/11/TBS-with-outline-TM-yellow-1-1.png')]
+          def get(url,ref):
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Referer':ref,'Accept':'image/png,image/svg+xml,image/webp,text/html,*/*'})
+              with urllib.request.urlopen(req,timeout=12) as res:
+                  data=res.read(16_000_001)
+                  if len(data)>16_000_000: raise ValueError('File too large')
+                  return data
+          class Images(html.parser.HTMLParser):
+              def __init__(self): super().__init__(); self.items=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='img': self.items.append(dict(attrs))
+          def canon(s):return re.sub(r'[^a-z0-9]','',s.lower())
+          def load_page(page):
+              p=Images()
+              try:p.feed(get(page,page).decode('utf-8','replace'))
+              except Exception as e:print('Directory unavailable:',page,e)
+              return p.items
+          def inspect(data):
+              if data.startswith(b'\x89PNG\r\n\x1a\n') and len(data)>24 and data[12:16]==b'IHDR':
+                  w,h=struct.unpack('>II',data[16:24]);return ('png',min(w,h),f'{w}x{h}') if w and h else None
+              if re.search(rb'<svg(?:\s|>)',data[:8192],re.I) and not re.search(rb'<html(?:\s|>)',data[:8192],re.I):return ('svg',10000,'vector')
+              if data[:4]==b'RIFF' and data[8:12]==b'WEBP':
+                  if data[12:16]==b'VP8X' and len(data)>=30:
+                      w=1+int.from_bytes(data[24:27],'little');h=1+int.from_bytes(data[27:30],'little');return ('webp',min(w,h),f'{w}x{h}')
+                  return ('webp',1,'dimensions unverified')
+              return None
+          def candidates(team,league,items):
+              slug,name,fa,path=team; page=NWSL if league=='nwsl' else USL; urls=[]
+              aliases={canon(name),canon(name+' Crest'),canon(name+' Logo')}
+              if slug=='dc-power-fc':aliases.add(canon('DC Power Football Club'))
+              for img in items:
+                  if canon(img.get('alt') or '') not in aliases: continue
+                  for attr in ('srcset','data-srcset'):
+                      parts=[p.strip().split()[0] for p in (img.get(attr) or '').split(',') if p.strip()]
+                      urls.extend(reversed(parts))
+                  urls.extend(img[k] for k in ('data-src','data-lazy-src','src') if img.get(k))
+              direct=(CDN if league=='nwsl' else USL_CDN)+path
+              urls.insert(0,direct)
+              if league=='nwsl' and path.endswith('.png'):
+                  urls.append(NWSL.rsplit('/',1)[0]+'/_next/image?'+urllib.parse.urlencode({'url':direct,'w':640,'q':90}))
+              unique=[]
+              for url in urls:
+                  url=urllib.parse.urljoin(page,url)
+                  if urllib.parse.urlsplit(url).scheme!='https':continue
+                  parsed=urllib.parse.urlsplit(url)
+                  if parsed.path=='/_next/image':
+                      orig=urllib.parse.parse_qs(parsed.query).get('url',[''])[0]
+                      if orig.startswith('https://images.nwslsoccer.com/') and orig not in unique:unique.append(orig)
+                  if url not in unique:unique.append(url)
+              return unique[:10]
+          def work(team,league,items):
+              slug,en,fa,path=team; best=None; errors=[]
+              for url in candidates(team,league,items):
+                  try:
+                      data=get(url,NWSL if league=='nwsl' else USL); info=inspect(data)
+                      if not info:raise ValueError('Not a supported logo image')
+                      if best is None or info[1]>best[0][1]:best=(info,data,url)
+                      if info[1]>=400:break
+                  except Exception as e:errors.append(str(e))
+              record={'id':slug,'name':fa,'nameEn':en,'league':league,'country':'US'}
+              if best:
+                  (ext,score,dim),data,url=best; record['image']=f'assets/teams/{slug}.{ext}'; report={'id':slug,'status':'ok' if score>=150 else 'review','dimensions':dim,'source':url};return record,data,report
+              return record,None,{'id':slug,'status':'failed','errors':errors}
+          def main():
+              pages={key:load_page(page) for key,page in [('nwsl',NWSL),('usl-super-league',USL)]}
+              jobs=[(t,l,pages[l]) for l,ts in [('nwsl',N),('usl-super-league',U)] for t in ts]
+              out=Path(__file__).resolve().with_name('WoSoCenter-America-2026-logos.zip')
+              records=[]; reports=[]
+              with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z, concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+                  for rec,data,report in pool.map(lambda x:work(*x),jobs):
+                      print(rec['nameEn'], report['status'],report.get('dimensions',''),flush=True);reports.append(report)
+                      if data is not None:z.writestr(rec['image'],data);records.append(rec)
+                  z.writestr('data/teams-additions.json',json.dumps(records,ensure_ascii=False,indent=2))
+                  z.writestr('download-report.json',json.dumps(reports,ensure_ascii=False,indent=2))
+                  z.writestr('README.txt','Merge teams-additions.json into existing teams.json by id; do not overwrite existing catalog. Review logos flagged review, verify brand and usage rights. No changes are made to your website. Missing images are excluded from the additions catalog.')
+              print(f'{len(records)}/24 logos downloaded. ZIP: {out}')
+              if len(records)!=24:print('Incomplete archive; check download-report.json.')
+          if __name__=='__main__':main()
+          WOSO_SOURCES
+          cat > "$RUNNER_TEMP/woso-america/build_america_update.py" <<'WOSO_BUILDER'
+          #!/usr/bin/env python3
+          """Build a merge-safe, locally hosted WoSoCenter logo update ZIP; never changes the repo."""
+          import argparse, concurrent.futures, hashlib, io, json, re, sys, urllib.parse, zipfile
+          from pathlib import Path
+          from PIL import Image
+          import cairosvg
+          import woso_america_sources as src
+          
+          USL_CONTACTS='https://www.gainbridgesuperleague.com/club-sporting-contacts/'
+          USL_HOME='https://www.gainbridgesuperleague.com/'
+          NWSL_SCORE='https://site.api.espn.com/apis/site/v2/sports/soccer/usa.nwsl/scoreboard'
+          Image.MAX_IMAGE_PIXELS=25_000_000
+          
+          def jsonbytes(v):return (json.dumps(v,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
+          def unique(v):return list(dict.fromkeys(v))
+          def variants(url):
+              p=urllib.parse.urlsplit(url)
+              if p.scheme!='https':return []
+              if p.path=='/_next/image':
+                  orig=urllib.parse.parse_qs(p.query).get('url',[''])[0]
+                  if orig.startswith('https://images.nwslsoccer.com/'):return variants(orig)+[url]
+              if p.hostname=='vip.sportsengine.com':return [urllib.parse.urlunsplit(p._replace(query='')),url]
+              if p.hostname=='images.nwslsoccer.com':return [url.replace('/t_q-good/','/t_q-best/'),url]
+              return [url]
+          
+          def img_candidates(items,page,names):
+              wanted={src.canon(s) for s in names}
+              out=[]
+              for img in items:
+                  if src.canon(img.get('alt') or '') not in wanted:continue
+                  for k in ('srcset','data-srcset'):
+                      entries=[x.strip().split()[0] for x in (img.get(k) or '').split(',') if x.strip()]
+                      for x in reversed(entries):out+=variants(urllib.parse.urljoin(page,x))
+                  for k in ('data-src','data-lazy-src','src'):
+                      if img.get(k):out+=variants(urllib.parse.urljoin(page,img[k]))
+              return unique(out)
+          
+          def render(raw):
+              # Reject HTML and thumbnails. Preserve aspect ratio and original artwork.
+              if re.search(rb'<svg(?:\s|>)',raw[:8192],re.I) and not re.search(rb'<html(?:\s|>)',raw[:8192],re.I):
+                  raw=cairosvg.svg2png(bytestring=raw,output_width=640,unsafe=False)
+                  vector=True
+              else:vector=False
+              with Image.open(io.BytesIO(raw)) as im:
+                  im.load(); im=im.convert('RGBA')
+              if max(im.size)<192 or min(im.size)<70:raise ValueError(f'low-resolution image {im.size}')
+              original=im.size
+              bbox=im.getbbox()
+              if not bbox:raise ValueError('empty image')
+              im=im.crop(bbox);im.thumbnail((600,600),Image.Resampling.LANCZOS)
+              # Existing artwork is not stretched; no arbitrary background removal.
+              out=io.BytesIO();im.save(out,format='WEBP',lossless=True,method=6)
+              thumb=im.copy();thumb.thumbnail((96,96)); colors=thumb.getdata()
+              bins={}
+              for r,g,b,a in colors:
+                  if a<200 or max(r,g,b)-min(r,g,b)<35 or max(r,g,b)<45:continue
+                  k=(r//32*32+16,g//32*32+16,b//32*32+16);bins[k]=bins.get(k,0)+1
+              color='#%02x%02x%02x'%max(bins,key=bins.get) if bins else '#38445b'
+              with Image.open(io.BytesIO(out.getvalue())) as check:check.verify()
+              return out.getvalue(),color,{'sourceDimensions':list(original),'outputDimensions':list(im.size),'vector':vector,'hasTransparency':im.getchannel('A').getextrema()[0]<255}
+          
+          def get_best(urls,referer):
+              errors=[];best=None
+              for url in unique(urls)[:16]:
+                  try:
+                      image,color,info=render(src.get(url,referer));info['source']=url
+                      quality=10000 if info['vector'] else max(info['sourceDimensions'])
+                      if best is None or quality>best[0]:best=(quality,image,color,info)
+                      if quality>=400:break
+                  except Exception as e:errors.append(f'{url}: {e}')
+              if best is None:raise RuntimeError(' | '.join(errors) or 'No image candidates')
+              return best[1:]
+          
+          def espn_data():
+              try:
+                  u='https://site.api.espn.com/apis/site/v2/sports/soccer/usa.nwsl/teams?limit=100'
+                  d=json.loads(src.get(u,src.NWSL)); return [x['team'] for sp in d['sports'] for l in sp['leagues'] for x in l['teams']]
+              except Exception as e:print('ESPN fallback unavailable:',e);return []
+          
+          def team_job(team,league,items,espn):
+              slug,en,fa,path=team
+              names=[en,en+' Logo',en+' Crest',en.replace(' FC',''),en.replace(' FC','')+' Logo',en.replace(' FC','')+' Crest']
+              if slug=='dc-power-fc':names+=['DC Power Football Club','DC Power Football Club Logo']
+              if slug=='gotham-fc':names+=['NJ/NY Gotham FC','NJ/NY Gotham FC Logo']
+              if slug=='sporting-jax':names+=['Sporting Club Jacksonville','Sporting Club Jacksonville Logo']
+              page=src.NWSL if league=='nwsl' else src.USL
+              direct=(src.CDN if league=='nwsl' else src.USL_CDN)+path
+              urls=img_candidates(items[0],page,names)
+              if league!='nwsl':urls+=img_candidates(items[1],USL_CONTACTS,names)
+              # Official known CDN links first, except for USL where directory body may have larger assets.
+              urls=unique(([direct]+urls) if league=='nwsl' else (urls+[direct]))
+              if league=='nwsl':
+                  for t in espn:
+                      if src.canon(t.get('displayName','')) in {src.canon(n) for n in names} or src.canon(t.get('name',''))==src.canon(en):
+                          urls.extend(l['href'] for l in t.get('logos',[]) if l.get('href','').startswith('https://'))
+              image,color,info=get_best(urls,page)
+              rec={'id':slug,'name':fa,'nameEn':en,'league':league,'country':'US','image':f'assets/teams/{slug}.webp','color':color}
+              return rec,image,info
+          
+          def league_job(league):
+              if league=='nwsl':
+                  urls=[]
+                  try:
+                      d=json.loads(src.get(NWSL_SCORE,src.NWSL))
+                      urls.extend(x['href'] for l in d.get('leagues',[]) for x in l.get('logos',[]) if x.get('href','').startswith('https://'))
+                  except Exception as e:print('NWSL league fallback:',e)
+                  urls+=img_candidates(src.load_page('https://www.nwslsoccer.com/'), 'https://www.nwslsoccer.com/', ['NWSL','NWSL Logo','National Women’s Soccer League','National Women’s Soccer League Logo','National Women\'s Soccer League logo'])
+                  urls+=img_candidates(src.load_page('https://football-logos.cc/usa/nwsl/'),'https://football-logos.cc/usa/nwsl/', ['National Women\'s Soccer League logo','National Women\'s Soccer League (NWSL) logo'])
+                  rec={'id':'nwsl-usa','name':'لیگ NWSL آمریکا','nameEn':'NWSL','type':'league','image':'assets/leagues/nwsl-usa.webp'}
+              else:
+                  name='Gainbridge_Super_League.svg';h=hashlib.md5(name.encode()).hexdigest()
+                  urls=[f'https://upload.wikimedia.org/wikipedia/commons/{h[0]}/{h[:2]}/{name}']
+                  rec={'id':'usl-super-league-usa','name':'سوپرلیگ زنان آمریکا (USL)','nameEn':'Gainbridge Super League','type':'league','image':'assets/leagues/usl-super-league-usa.webp'}
+              image,_,info=get_best(urls,src.NWSL if league=='nwsl' else USL_HOME)
+              return rec,image,info
+          
+          def load_catalog(repo,path,kind):
+              v=json.loads((repo/path).read_text(encoding='utf-8-sig'))
+              if not isinstance(v,kind):raise ValueError(f'Invalid catalog: {path}')
+              if kind is list and (not all(isinstance(x,dict) and 'id' in x for x in v) or len({x['id'] for x in v})!=len(v)):raise ValueError(f'Invalid/duplicate IDs in {path}')
+              return v
+          
+          def make_patch(repo,output,teams,leagues):
+              t=load_catalog(repo,'data/teams.json',list); f=load_catalog(repo,'data/flags.json',list); c=load_catalog(repo,'data/team-colors.json',dict)
+              old_t={x['id']:x for x in t};old_f={x['id']:x for x in f}
+              additions={}; report=[]
+              if len(teams)!=24 or len(leagues)!=2:raise ValueError('Incomplete import')
+              if len({r['id'] for r,_,_ in teams})!=24 or len({r['id'] for r,_,_ in leagues})!=2:raise ValueError('Duplicate imported ID')
+              for group,old,records in [(t,old_t,teams),(f,old_f,leagues)]:
+                  for r,raw,info in records:
+                      if r['id'] in old:
+                          existing=old[r['id']]
+                          if existing.get('nameEn')!=r.get('nameEn') or existing.get('image')!=r['image']:raise ValueError(f'ID collision: {r["id"]}')
+                          # Preserve prior customized data; refresh the exact same asset only.
+                      else:group.append(r)
+                      additions[r['image']]=raw
+                      report.append({'id':r['id'],'name':r['name'],**info})
+                      if 'color' in r:c.setdefault(r['id'],r['color'])
+              assert all(x in t for x in old_t.values()) and all(x in f for x in old_f.values())
+              additions.update({'data/teams.json':jsonbytes(t),'data/flags.json':jsonbytes(f),'data/team-colors.json':jsonbytes(c)})
+              additions['docs/america-logo-sources.json']=jsonbytes({'note':'Team and league marks belong to their owners. Review usage rights. Color values are artwork-derived suggestions, not certified brand colors.','credits':['NWSL official website','Gainbridge Super League official website','ESPN (fallback)','football-logos.cc (fallback)','Wikimedia Commons (league logo)'],'assets':report})
+              output.parent.mkdir(parents=True,exist_ok=True)
+              tmp=output.with_suffix('.tmp')
+              with zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED) as z:
+                  for path,raw in additions.items():z.writestr(path,raw)
+              with zipfile.ZipFile(tmp) as z:
+                  if z.testzip() is not None or len(z.namelist())!=30:raise ValueError('ZIP verification failed')
+                  for path in additions:
+                      if path.endswith('.webp'):
+                          with Image.open(io.BytesIO(z.read(path))) as im:im.verify()
+              tmp.replace(output)
+              print(f'Created {output}: {len(old_t)} -> {len(t)} teams, {len(old_f)} -> {len(f)} leagues; 26 image files.')
+          
+          def main():
+              p=argparse.ArgumentParser();p.add_argument('--repo',type=Path,default=Path('.'));p.add_argument('--output',type=Path,default=Path('dist/WoSoCenter-America-Update.zip'));a=p.parse_args()
+              # Fail before any downloads if current repo layout is wrong. Never write to the source catalog.
+              for path,kind in [('data/teams.json',list),('data/flags.json',list),('data/team-colors.json',dict)]:load_catalog(a.repo,path,kind)
+              if a.output.exists():raise SystemExit('Output already exists; choose a fresh path to prevent confusion.')
+              nwsl=src.load_page(src.NWSL);usl=src.load_page(src.USL);contact=src.load_page(USL_CONTACTS);espn=espn_data()
+              jobs=[(t,'nwsl',(nwsl,),espn) for t in src.N]+[(t,'usl-super-league',(usl,contact),[]) for t in src.U]
+              teams=[];leagues=[];fail=[]
+              with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+                  fs={ex.submit(team_job,*j):('team',j[0][0]) for j in jobs}
+                  fs.update({ex.submit(league_job,l):('league',l) for l in ['nwsl','usl']})
+                  for future in concurrent.futures.as_completed(fs):
+                      kind,id=fs[future]
+                      try:
+                          result=future.result();(teams if kind=='team' else leagues).append(result);print('OK',id,result[2]['outputDimensions'],flush=True)
+                      except Exception as e:fail.append({'id':id,'error':str(e)});print('FAIL',id,e,flush=True)
+              if fail:
+                  a.output.parent.mkdir(parents=True,exist_ok=True);(a.output.parent/'america-download-errors.json').write_bytes(jsonbytes(fail))
+                  raise SystemExit(f'{len(fail)} assets failed. No update ZIP created; see error report.')
+              order={x[0]:i for i,x in enumerate(src.N+src.U)}
+              make_patch(a.repo,a.output,sorted(teams,key=lambda x:order[x[0]['id']]),sorted(leagues,key=lambda x:x[0]['id']))
+          if __name__=='__main__':main()
+          WOSO_BUILDER
+          python "$RUNNER_TEMP/woso-america/build_america_update.py" --repo . --output "$RUNNER_TEMP/woso-america/update.zip"
+      - name: Apply verified update and commit
+        shell: bash
+        run: |
+          python -m zipfile -e "$RUNNER_TEMP/woso-america/update.zip" .
+          git add -- data/teams.json data/flags.json data/team-colors.json assets/teams assets/leagues docs/america-logo-sources.json
+          if git diff --cached --quiet; then
+            echo 'Already up to date.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Add verified NWSL and USL Super League logos'
+          git push origin HEAD:main
+          echo 'Installed 24 clubs and 2 league logos. Existing records preserved.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload final update ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: WoSoCenter-America-Update
+          path: ${{ runner.temp }}/woso-america/update.zip
+      - name: Upload download error report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: America-download-errors
+          path: ${{ runner.temp }}/woso-america/america-download-errors.json
+          if-no-files-found: ignore
