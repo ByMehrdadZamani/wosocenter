@@ -1,0 +1,23 @@
+/* Smart fixtures: scoped to the new panel; no global overrides. */
+#smartFixtureOpen {width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
+#smartFixtureDialog{width:min(650px,calc(100vw - 20px));max-height:90dvh;padding:16px;overflow:auto}
+#smartFixtureDialog .smart-label{display:block;color:var(--text);font-size:13px;font-weight:700;margin:12px 0 6px}
+#smartFixtureDialog .smart-leagues{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}
+#smartFixtureDialog .smart-league{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid var(--edge);background:var(--input);border-radius:9px;font-size:12px}
+#smartFixtureDialog input[type=checkbox]{width:17px;height:17px;flex:none;margin:0;accent-color:var(--violet)}
+#smartFixtureDialog .smart-fetch{margin-top:12px}
+#smartFixtureDialog .smart-status{min-height:36px;font-size:12px;color:var(--muted);padding:10px 0;line-height:1.75}
+#smartFixtureDialog .smart-status[data-error=true]{color:var(--text);border-inline-start:3px solid #e18561;padding-inline-start:8px}
+#smartFixtureDialog .smart-results{display:grid;gap:9px;max-height:38dvh;overflow:auto;padding:2px}
+#smartFixtureDialog .smart-result{border:1px solid var(--edge);border-radius:10px;padding:10px;background:var(--panel2)}
+#smartFixtureDialog .smart-result-head{display:flex;align-items:center;gap:7px;font-size:12px;margin-bottom:8px}
+#smartFixtureDialog .smart-time{margin-inline-start:auto;color:var(--violet);font-weight:750}
+#smartFixtureDialog .smart-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#smartFixtureDialog .smart-team-select{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11px}
+#smartFixtureDialog .smart-team-select span{overflow-wrap:anywhere;line-height:1.4;color:var(--muted)}
+#smartFixtureDialog select{width:100%;min-width:0;min-height:38px;border:1px solid var(--edge);border-radius:8px;background:var(--input);color:var(--text);font:inherit;padding:5px}
+#smartFixtureDialog .smart-time-edit{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px}
+#smartFixtureDialog .smart-footer{margin-top:10px;display:grid;gap:8px}
+#smartFixtureDialog .smart-summary{font-size:12px;color:var(--text)}
+#smartFixtureDialog .smart-footer .btn{min-height:38px}
+#smartFixtureDialog .smart-note{font-size:11px;color:var(--muted);line-height:1.75;margin:7px 0}

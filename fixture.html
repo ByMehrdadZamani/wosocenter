@@ -12,6 +12,8 @@
   <script src="fixture-countries.js?v=5.0.0-mobile" defer></script>
   <script src="app.js?v=6.11.0" defer></script>
   <script src="fixture-reorder.js?v=1.0.1" defer></script>
+  <link rel="stylesheet" href="fixture-smart.css?v=1.0.0" />
+  <script src="fixture-smart.js?v=1.0.0" defer></script>
 <style>
 /* A meaningful first frame while the deferred editor code and poster images load. */
 .woso-firstpaint-host{position:relative;isolation:isolate}
@@ -172,6 +174,7 @@
         <button class="tab" data-tab="history" aria-selected="false" type="button">تاریخچه</button>
       </nav>
       <div class="tab-content" id="gamesTab">
+        <button id="smartFixtureOpen" class="btn secondary" type="button">✦ کنداکتورساز هوشمند</button>
         <div class="subheading"><div class="fixture-match-count"><h2>بازی‌ها</h2><small id="gameCount">۱ از ۶ مسابقه</small></div><div class="fixture-match-actions"><button id="fixtureSortGames" class="btn secondary" type="button" title="مرتب‌سازی براساس ساعت" aria-label="مرتب‌سازی براساس ساعت"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16l4 4 4-4M7 20V4m7 0h7m-7 5h5m-5 5h3"/></svg>مرتب‌سازی</button><button id="addGameBtn" class="btn accent" type="button">＋ افزودن بازی</button></div></div><span class="fixture-sr-only" id="fixtureMatchStatus" role="status" aria-live="polite"></span>
         <div id="gamesList" class="games-list"></div>
         <p class="hint">برای انتخاب لوگوی تیم یا پرچم، روی گزینه مربوط بزنید و در فهرست جست‌وجو کنید.</p>
@@ -323,5 +326,19 @@
   else document.addEventListener('DOMContentLoaded', installFixtureLeagueUpdate, {once:true});
 })();
 </script>
+<dialog id="smartFixtureDialog" class="picker-dialog" dir="rtl" aria-labelledby="smartFixtureTitle">
+  <div class="dialog-head"><div><h2 id="smartFixtureTitle">کنداکتورساز هوشمند</h2><p>دریافت برنامه مسابقات به وقت ایران</p></div><button id="smartFixtureClose" class="btn secondary" type="button" aria-label="بستن">×</button></div>
+  <label class="smart-label" for="smartFixtureDate">تاریخ مسابقات</label><select id="smartFixtureDate"></select>
+  <span class="smart-label">رقابت‌ها</span><div id="smartFixtureLeagues" class="smart-leagues"></div>
+  <button id="smartFixtureFetch" class="btn primary full smart-fetch" type="button">دریافت مسابقات</button>
+  <div id="smartFixtureStatus" class="smart-status" role="status" aria-live="polite"></div>
+  <div id="smartFixtureResults" class="smart-results"></div>
+  <div class="smart-footer">
+    <button id="smartFixtureSelectAll" class="btn secondary full" type="button" disabled>انتخاب / لغو همه</button>
+    <div id="smartFixtureSummary" class="smart-summary" aria-live="polite"></div>
+    <button id="smartFixtureApply" class="btn accent full" type="button" disabled>ساخت صفحات جدید</button>
+  </div>
+  <p class="smart-note">صفحات فعلی تغییر نمی‌کنند. هر صفحه جدید تا ۶ بازی دارد؛ رنگ و طرح صفحه فعال حفظ می‌شود. در صورت نبود لوگو یا ساعت، اطلاعات را قبل از ساخت صفحات کامل کنید.</p>
+</dialog>
 </body>
 </html>
