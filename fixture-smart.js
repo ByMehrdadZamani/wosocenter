@@ -25,6 +25,7 @@
     'tottenham':'ttnhm','tottenham hotspur':'ttnhm','west ham':'wst-hm',
     'west ham united':'wst-hm','london city lionesses':'lndn-syty-lywnsz',
     'crystal palace':'khrystl-pls','birmingham city':'byrmngm','birmingham':'byrmngm',
+    'charlton athletic':'charlton-athletic','charlton':'charlton-athletic',
     'lyon':'lywn','ol lyonnes':'lywn','olympique lyonnais':'lywn',
     'paris saint germain':'prysn-jrmn','psg':'prysn-jrmn','paris fc':'prys',
     'fleury':'flwry','fc fleury 91':'flwry','fleury 91':'flwry','nantes':'nnts',

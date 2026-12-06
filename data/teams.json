@@ -45,7 +45,10 @@
     "id": "arsnl",
     "name": "آرسنال",
     "image": "assets/teams/arsnl.webp",
-    "color": "#e9f7e3"
+    "color": "#e9f7e3",
+    "nameEn": "Arsenal",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "astry-wyn",
@@ -87,7 +90,10 @@
     "id": "stwn-wyl",
     "name": "استون ویلا",
     "image": "assets/teams/stwn-wyl.webp",
-    "color": "#183854"
+    "color": "#183854",
+    "nameEn": "Aston Villa",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "stwn-wyl-2",
@@ -117,7 +123,10 @@
     "id": "wrtwn",
     "name": "اورتون",
     "image": "assets/teams/wrtwn.webp",
-    "color": "#e3e3f7"
+    "color": "#e3e3f7",
+    "nameEn": "Everton",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "yntr-myln",
@@ -135,7 +144,10 @@
     "id": "brytwn",
     "name": "برایتون",
     "image": "assets/teams/brytwn.webp",
-    "color": "#9cbde3"
+    "color": "#9cbde3",
+    "nameEn": "Brighton & Hove Albion",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "bnfykh",
@@ -147,13 +159,19 @@
     "id": "byrmngm",
     "name": "بیرمنگام",
     "image": "assets/teams/byrmngm.webp",
-    "color": "#182854"
+    "color": "#182854",
+    "nameEn": "Birmingham City",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "ttnhm",
     "name": "تاتنهام",
     "image": "assets/teams/ttnhm.webp",
-    "color": "#9cace3"
+    "color": "#9cace3",
+    "nameEn": "Tottenham Hotspur",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "ttnhm-2",
@@ -273,7 +291,10 @@
     "id": "lndn-syty-lywnsz",
     "name": "لندن سیتی لایونسز",
     "image": "assets/teams/lndn-syty-lywnsz.webp",
-    "color": "#184a54"
+    "color": "#184a54",
+    "nameEn": "London City Lionesses",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "lw-awr",
@@ -309,7 +330,10 @@
     "id": "lywrpwl",
     "name": "لیورپول",
     "image": "assets/teams/lywrpwl.webp",
-    "color": "#f8e6e7"
+    "color": "#f8e6e7",
+    "nameEn": "Liverpool",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "lywn",
@@ -351,13 +375,19 @@
     "id": "mnchstr-syty",
     "name": "منچستر سیتی",
     "image": "assets/teams/mnchstr-syty.webp",
-    "color": "#153f56"
+    "color": "#153f56",
+    "nameEn": "Manchester City",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "mnchstr-ywnytd",
     "name": "منچستر یونایتد",
     "image": "assets/teams/mnchstr-ywnytd.webp",
-    "color": "#561615"
+    "color": "#561615",
+    "nameEn": "Manchester United",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "mwn-plyh",
@@ -417,7 +447,10 @@
     "id": "wst-hm",
     "name": "وست هم",
     "image": "assets/teams/wst-hm.webp",
-    "color": "#ecf7e3"
+    "color": "#ecf7e3",
+    "nameEn": "West Ham United",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "prm",
@@ -441,13 +474,19 @@
     "id": "chlsy",
     "name": "چلسی",
     "image": "assets/teams/chlsy.webp",
-    "color": "#99b6e6"
+    "color": "#99b6e6",
+    "nameEn": "Chelsea",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "khrystl-pls",
     "name": "کریستال پالاس",
     "image": "assets/teams/khrystl-pls.webp",
-    "color": "#183554"
+    "color": "#183554",
+    "nameEn": "Crystal Palace",
+    "league": "wsl",
+    "country": "GB-ENG"
   },
   {
     "id": "khln",
@@ -712,5 +751,14 @@
     "country": "US",
     "image": "assets/teams/tampa-bay-sun-fc.webp",
     "color": "#101050"
+  },
+  {
+    "id": "charlton-athletic",
+    "name": "چارلتون اتلتیک",
+    "nameEn": "Charlton Athletic",
+    "league": "wsl",
+    "country": "GB-ENG",
+    "image": "assets/teams/charlton-athletic.webp",
+    "color": "#f8e6e7"
   }
 ]
