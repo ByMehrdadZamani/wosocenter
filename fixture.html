@@ -80,6 +80,67 @@
 @media(max-width:360px){#gamesTab > .subheading h2{display:none}#gamesTab > .subheading small{font-size:9px}#gamesTab .fixture-mini-logo{width:31px;height:31px}.fixture-mini-name{font-size:10px}.fixture-match-head{padding-inline:3px}.fixture-grip{flex-basis:26px}}
 @media(prefers-reduced-motion:reduce){.fixture-match-panel:not([hidden]){animation:none}.fixture-match-toggle > .fixture-chevron{transition:none}}
 
+/* Country filters and grouped club picker — fixture page only. */
+#assetDialog #wosoClubCountries:not([hidden]){
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;
+ padding:7px;margin:0 0 12px;border:1px solid var(--edge);border-radius:13px;
+ background:var(--panel2);align-items:stretch;
+}
+#assetDialog #wosoClubCountries button{
+ display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;
+ min-height:36px;padding:7px 5px;border-radius:9px;font-size:11px;line-height:1.45;
+ white-space:normal;text-align:center;background:var(--input);border:1px solid var(--edge);
+ color:var(--text);transition:background .15s,border-color .15s;
+}
+#assetDialog #wosoClubCountries button:hover{border-color:var(--violet)}
+#assetDialog #wosoClubCountries button[aria-pressed="true"]{
+ border-color:var(--violet);color:var(--violet);font-weight:800;
+ background:color-mix(in srgb,var(--violet) 16%,var(--panel2));
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--violet) 22%,transparent);
+}
+#assetDialog #wosoClubCountries button[aria-pressed="true"]::before{
+ content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none;
+}
+#assetDialog #assetResults.woso-club-groups{gap:10px;padding-inline:1px;align-content:start}
+#assetDialog #assetResults .woso-club-group{
+ gap:5px;padding:6px;border:1px solid var(--edge);border-radius:13px;
+ background:var(--panel2);min-width:0;
+}
+#assetDialog #assetResults .woso-club-heading{
+ gap:7px;margin:0 0 2px;padding:8px 9px;border:0;border-radius:8px;
+ border-inline-start:3px solid var(--violet);background:var(--input);color:var(--text);
+ font-size:12px;font-weight:800;line-height:1.55;
+}
+#assetDialog #assetResults .woso-club-heading small{
+ flex:none;padding:2px 7px;border-radius:99px;background:var(--panel2);
+ border:1px solid var(--edge);color:var(--muted);font-size:10px;white-space:nowrap;
+}
+#assetDialog #assetResults .woso-club-result{border-radius:8px;min-width:0}
+@media(max-width:510px){
+ #assetDialog #wosoClubCountries:not([hidden]){grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:5px;padding:6px;margin-bottom:9px}
+ #assetDialog #wosoClubCountries button{min-height:34px;padding:6px 4px;font-size:10px}
+ #assetDialog #assetResults .woso-club-group{padding:5px;gap:4px}
+}
+/* Compact match metadata: number, league and time share one responsive row. */
+#gamesList .fixture-match-meta{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px;min-width:0;
+}
+#gamesList .fixture-match-number{grid-column:1;white-space:nowrap}
+#gamesList .fixture-match-league{
+ grid-column:2;min-width:0;justify-self:start;max-width:100%;box-sizing:border-box;
+ padding:2px 7px;border:1px solid var(--edge);border-radius:6px;
+ background:var(--input);color:var(--text);font-size:10px;font-weight:650;line-height:1.4;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#gamesList .fixture-match-league[hidden]{display:none!important}
+#gamesList .fixture-match-time{grid-column:3;justify-self:end;min-width:0;white-space:nowrap}
+@media(max-width:360px){
+ #gamesList .fixture-match-meta{gap:3px}
+ #gamesList .fixture-match-league{padding-inline:4px;font-size:9px}
+ #gamesList .fixture-match-time{font-size:10px}
+ #gamesList .fixture-match-time bdi{max-width:65px}
+}
+
 </style>
 <link rel="stylesheet" href="fixture-reorder.css?v=1.0.0">
 <link rel="stylesheet" href="woso-download.css?v=6.1.0">
@@ -187,5 +248,80 @@
     <div id="colorSwatches" class="color-swatches"></div>
     <button class="btn primary full" id="colorDone" type="button">تأیید رنگ</button>
   </dialog>
+<script>
+/* Keep the existing editor scripts intact: this page-only adapter adds league
+   metadata and replaces only the add-match action with the same native logic
+   except for inheriting the league name. */
+(() => {
+  'use strict';
+  function installFixtureLeagueUpdate() {
+    const list = document.getElementById('gamesList');
+    const add = document.getElementById('addGameBtn');
+    if (!list || !add || typeof state === 'undefined' ||
+        typeof refreshGames !== 'function' || typeof commitHistory !== 'function' ||
+        typeof MAX_GAMES === 'undefined') return;
+
+    function updateLeague(card, value) {
+      const meta = card?.querySelector('.fixture-match-meta');
+      const time = meta?.querySelector('.fixture-match-time');
+      if (!meta || !time) return;
+      let league = meta.querySelector('.fixture-match-league');
+      if (!league) {
+        league = document.createElement('bdi');
+        league.className = 'fixture-match-league';
+        league.dir = 'auto';
+        meta.insertBefore(league, time);
+      }
+      const label = String(value ?? '').trim();
+      if (league.textContent !== label) league.textContent = label;
+      league.hidden = !label;
+      league.title = label;
+    }
+    function syncLeagues() {
+      for (const card of list.querySelectorAll('.game-editor[data-index]')) {
+        const match = state.matches[Number(card.dataset.index)];
+        if (match) updateLeague(card, match.league);
+      }
+    }
+    // Existing render/reorder adapters may rebuild compact cards. Observe only
+    // their structural changes, not changes made to the league badge itself.
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.type === 'attributes' ||
+          [...record.addedNodes, ...record.removedNodes].some(node =>
+            node.nodeType === 1 && (node.matches('.game-editor,.fixture-match-head,.fixture-match-meta,.fixture-match-toggle') ||
+              node.querySelector('.game-editor,.fixture-match-head,.fixture-match-meta,.fixture-match-toggle'))))) {
+        syncLeagues();
+      }
+    });
+    observer.observe(list, {childList:true, subtree:true, attributes:true, attributeFilter:['data-index']});
+    // Update immediately while typing, without recreating the open card.
+    list.addEventListener('input', event => {
+      if (event.target.dataset.field === 'league') {
+        updateLeague(event.target.closest('.game-editor'), event.target.value);
+      }
+    });
+    // The native app.js handler clears league explicitly. Capture this action
+    // before that handler, and preserve its other defaults and history behavior.
+    add.addEventListener('click', event => {
+      if (add.disabled || state.matches.length >= MAX_GAMES) return;
+      const last = state.matches.at(-1);
+      if (!last) return;
+      event.stopImmediatePropagation();
+      const lock = state.paletteId !== '' && state.paletteId !== 'classic';
+      state.matches.push({
+        ...last, league: last.league ?? '', time: '', leftTeam: '', rightTeam: '',
+        leftBgInitialized: false, rightBgInitialized: false,
+        leftBgLocked: lock, rightBgLocked: lock
+      });
+      refreshGames();
+      syncLeagues();
+      commitHistory(`افزودن بازی ${state.matches.length}`);
+    }, true);
+    syncLeagues();
+  }
+  if (document.readyState === 'complete') installFixtureLeagueUpdate();
+  else document.addEventListener('DOMContentLoaded', installFixtureLeagueUpdate, {once:true});
+})();
+</script>
 </body>
 </html>
