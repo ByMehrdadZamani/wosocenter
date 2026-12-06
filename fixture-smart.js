@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v1.0 — opt-in, no reload, no secrets. */
+/* WoSoCenter smart fixture import v2.0 — auto-fetch on opening, compact selectable cards. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -69,84 +69,185 @@
   function install(){
     const opener=document.getElementById('smartFixtureOpen'),dialog=document.getElementById('smartFixtureDialog');
     if(!opener||!dialog||typeof project==='undefined'||typeof displayPage!=='function')return;
-    const date=document.getElementById('smartFixtureDate'), leagueBox=document.getElementById('smartFixtureLeagues');
-    const status=document.getElementById('smartFixtureStatus'), results=document.getElementById('smartFixtureResults');
-    const fetchButton=document.getElementById('smartFixtureFetch'), applyButton=document.getElementById('smartFixtureApply');
-    const summary=document.getElementById('smartFixtureSummary'), selectAll=document.getElementById('smartFixtureSelectAll');
-    let rows=[],resultDate='',generation=0,controller=null,busy=false;
-    for(const [key,[name]] of Object.entries(LEAGUES)){
-      const label=el('label','smart-league'),input=el('input');input.type='checkbox';input.value=key;input.checked=key==='ligaf';
-      label.append(input,el('span','',name));leagueBox.append(label);
-    }
+    const date=document.getElementById('smartFixtureDate');
+    const status=document.getElementById('smartFixtureStatus'),results=document.getElementById('smartFixtureResults');
+    const loading=document.getElementById('smartFixtureLoading'),progress=document.getElementById('smartFixtureProgress');
+    const progressText=document.getElementById('smartFixtureProgressText'),retry=document.getElementById('smartFixtureRetry');
+    const applyButton=document.getElementById('smartFixtureApply'),summary=document.getElementById('smartFixtureSummary');
+    const selectAll=document.getElementById('smartFixtureSelectAll');
+    const allLeagues=Object.keys(LEAGUES);
+    let rows=[],resultDate='',generation=0,controller=null,busy=false,failed=[];
+    const cardViews=new Map();
     const say=(value,error=false)=>{status.textContent=value;status.dataset.error=String(error);};
     const selected=()=>rows.filter(r=>r.selected);
     const eligible=r=>r.left&&r.right&&r.left!==r.right&&r.time;
+    const clockIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    const editIcon='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 11-11a2.8 2.8 0 0 0-4-4L5 15z"/></svg>';
+    const asciiTime=s=>String(s||'').replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-1776)).replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));
+
     function updateSummary(){
       const picks=selected(),pending=picks.filter(r=>!eligible(r)).length,needed=Math.ceil(picks.length/MAX_GAMES);
-      summary.textContent=picks.length?fa(picks.length)+' بازی انتخاب شده · '+fa(needed)+' صفحه جدید'+(pending?' · '+fa(pending)+' نیازمند تکمیل':''):'مسابقه‌ای انتخاب نشده است.';
+      summary.textContent=picks.length?fa(picks.length)+' بازی انتخاب شد · '+fa(needed)+' صفحه جدید'+(pending?' · '+fa(pending)+' نیازمند تکمیل':''):'۰ بازی انتخاب شده';
       applyButton.disabled=busy||!picks.length||pending>0||project.pages.length+needed>40;
       selectAll.disabled=busy||!rows.length;
+      selectAll.textContent=rows.length&&rows.every(r=>r.selected)?'لغو همه':'انتخاب همه';
       if(picks.length&&project.pages.length+needed>40)summary.textContent+=' · از سقف ۴۰ صفحه بیشتر است.';
     }
-    function teamPicker(row,side,team){
+    function imageBadge(parent,asset,fallback){
+      if(!asset?.image){parent.textContent=fallback;return;}
+      const img=el('img');img.src=asset.image;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;
+      img.addEventListener('error',()=>{parent.textContent=fallback;},{once:true});parent.append(img);
+    }
+    function teamView(id,upstream){
+      const team=teams.find(t=>t.id===id);
+      const wrap=el('span','smart-team'),logo=el('span','smart-team-logo'),name=el('bdi','smart-team-name',team?.name||upstream?.name||'تیم نامشخص');
+      name.dir='auto';name.title=name.textContent;
+      imageBadge(logo,team,'⚽');wrap.append(logo,name);return wrap;
+    }
+    function teamPicker(row,side,team,onChange){
       const wrap=el('label','smart-team-select'),caption=el('span','',team?.name||'تیم نامشخص'),select=el('select');
       caption.dir='auto';select.setAttribute('aria-label','لوگوی '+caption.textContent);
       const empty=el('option','','لوگو را انتخاب کنید');empty.value='';select.append(empty);
       for(const t of [...teams].sort((a,b)=>a.name.localeCompare(b.name,'fa'))){const o=el('option','',t.name);o.value=t.id;select.append(o);}
-      select.value=row[side];select.addEventListener('change',()=>{row[side]=select.value;updateSummary();});
+      select.value=row[side];select.addEventListener('change',()=>{row[side]=select.value;onChange();});
       wrap.append(caption,select);return wrap;
     }
+    function renderCard(row,index){
+      const item=el('article','smart-result'),button=el('button','smart-card-select'),check=el('span','smart-check');
+      button.type='button';check.setAttribute('aria-hidden','true');
+      const meta=el('span','smart-card-meta'),number=el('span','smart-match-number','مسابقه '+fa(index+1));
+      const league=el('span','smart-league-label'),leagueAsset=flags.find(f=>f.id===LEAGUES[row.league][1]);
+      if(leagueAsset?.image){const img=el('img');img.src=leagueAsset.image;img.alt='';img.loading='lazy';league.append(img);}
+      const leagueName=el('bdi','',LEAGUES[row.league][0]);leagueName.title=leagueName.textContent;league.append(leagueName);
+      const time=el('span','smart-time'),timeText=el('bdi');time.innerHTML=clockIcon;time.append(timeText);
+      meta.append(number,league,time);
+      const pair=el('span','smart-teams');
+      button.append(check,meta,pair);
+      const edit=el('button','smart-card-edit');edit.type='button';edit.innerHTML=editIcon;
+      edit.setAttribute('aria-label','اصلاح لوگو یا ساعت مسابقه '+fa(index+1));
+      edit.title='اصلاح لوگو یا ساعت';
+      const panel=el('div','smart-edit-panel');panel.id='smart-fixture-edit-'+index;
+      edit.setAttribute('aria-controls',panel.id);
+      panel.hidden=!row.editing;
+      const hint=el('p','smart-edit-hint','در صورت نیاز، لوگو یا ساعت (به وقت ایران) را اصلاح کنید.');
+      const selectors=el('div','smart-pair');
+      const timeWrap=el('label','smart-time-edit','ساعت (به وقت ایران)');
+      const field=el('input');field.type='time';field.value=asciiTime(row.time);
+      timeWrap.append(field);
+      let lastLeft=null,lastRight=null;
+      function syncCard(){
+        item.dataset.selected=String(row.selected);item.dataset.incomplete=String(!eligible(row));
+        button.setAttribute('aria-pressed',String(row.selected));
+        button.setAttribute('aria-label',(row.selected?'لغو انتخاب ':'انتخاب ')+(teams.find(t=>t.id===row.left)?.name||row.home?.name||'تیم اول')+' مقابل '+(teams.find(t=>t.id===row.right)?.name||row.away?.name||'تیم دوم')+'، '+(row.time||'ساعت نامشخص'));
+        check.textContent=row.selected?'✓':'';
+        timeText.textContent=row.time||'نامشخص';
+        if(lastLeft!==row.left||lastRight!==row.right){
+          pair.replaceChildren(teamView(row.left,row.home),el('span','smart-vs','VS'),teamView(row.right,row.away));
+          lastLeft=row.left;lastRight=row.right;
+        }
+        edit.setAttribute('aria-expanded',String(Boolean(row.editing)));
+        panel.hidden=!row.editing;
+      }
+      function change(){syncCard();updateSummary();}
+      function setEditing(value){
+        row.editing=Boolean(value);panel.hidden=!row.editing;edit.setAttribute('aria-expanded',String(row.editing));
+        if(row.editing&&!selectors.children.length){
+          selectors.append(teamPicker(row,'left',row.home,change),teamPicker(row,'right',row.away,change));
+        }
+      }
+      panel.append(hint,selectors,timeWrap);
+      field.addEventListener('input',()=>{row.time=field.value.replace(/d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);change();});
+      button.addEventListener('click',()=>{
+        row.selected=!row.selected;
+        if(row.selected&&!eligible(row))setEditing(true);
+        // Keep the user's existing manual correction open if they deliberately edited it.
+        change();
+      });
+      edit.addEventListener('click',()=>setEditing(!row.editing));
+      item.append(button,edit,panel);syncCard();
+      if(row.editing)setEditing(true);
+      cardViews.set(row,{sync:syncCard,setEditing});
+      return item;
+    }
     function renderRows(){
-      results.replaceChildren();
-      for(const row of rows){
-        const item=el('article','smart-result'),head=el('label','smart-result-head'),check=el('input');check.type='checkbox';check.checked=row.selected;
-        check.addEventListener('change',()=>{row.selected=check.checked;updateSummary();});
-        const label=el('strong','',LEAGUES[row.league][0]),time=el('span','smart-time',row.time||'ساعت اعلام نشده');
-        head.append(check,label,time);
-        const pair=el('div','smart-pair');pair.append(teamPicker(row,'left',row.home),teamPicker(row,'right',row.away));
-        item.append(head,pair);
-        if(!row.time){const warning=el('label','smart-time-edit','ساعت (به وقت ایران)');const field=el('input');field.type='time';field.addEventListener('input',()=>{row.time=field.value.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);updateSummary();});warning.append(field);item.append(warning);}
-        results.append(item);
+      cardViews.clear();results.replaceChildren();
+      for(const [index,row] of rows.entries())results.append(renderCard(row,index));
+      if(!rows.length){
+        const empty=el('div','smart-empty'),symbol=el('span','smart-empty-symbol','◇');
+        empty.append(symbol,el('strong','',failed.length===allLeagues.length?'دریافت بازی‌ها ناموفق بود':'مسابقه‌ای پیدا نشد'),el('span','',failed.length?'در صورت نیاز، روی «تلاش مجدد» بزنید.':'در این تاریخ، مسابقه‌ای در پاسخ لیگ‌های تحت پوشش وجود ندارد.'));
+        results.append(empty);
       }
       updateSummary();
     }
-    function invalidate(){
-      generation++;controller?.abort();controller=null;busy=false;rows=[];resultDate='';results.replaceChildren();fetchButton.disabled=false;updateSummary();say('لیگ و تاریخ را انتخاب کنید، سپس دریافت مسابقات را بزنید.');
+    function setBusy(value){
+      busy=value;loading.hidden=!value;results.hidden=value;retry.hidden=true;
+      updateSummary();
+    }
+    function invalidate(clear=true){
+      generation++;controller?.abort();controller=null;
+      busy=false;loading.hidden=true;results.hidden=false;retry.hidden=true;
+      if(clear){rows=[];resultDate='';failed=[];cardViews.clear();results.replaceChildren();}
+      updateSummary();say('');
     }
     function open(){
       if(!teams.length||!flags.length){message('بانک لوگوها هنوز بارگذاری نشده است؛ کمی صبر کنید.','warning');return;}
-      invalidate();
+      if(dialog.open)return;
       const today=iranDay(new Date());date.replaceChildren();
-      for(const offset of [-1,0,1]){const day=offsetDay(today,offset),p=dateLabel(day);const option=el('option','',({[-1]:'دیروز',[0]:'امروز',[1]:'فردا'})[offset]+' · '+p.weekDay+' '+p.monthDay);option.value=day;date.append(option);}
-      date.value=today;dialog.showModal();
-    }
-    async function fetchFixtures(){
-      const keys=[...leagueBox.querySelectorAll('input:checked')].map(n=>n.value);
-      if(!keys.length){say('حداقل یک لیگ را انتخاب کنید.',true);return;}
-      invalidate();
-      const token=generation,currentDate=date.value;controller=new AbortController();const mainSignal=controller.signal;
-      busy=true;fetchButton.disabled=true;updateSummary();const next=[],errors=[];
-      for(let i=0;i<keys.length;i++){
-        if(token!==generation)return;
-        const league=keys[i],url=new URL(ENDPOINT);url.searchParams.set('league',league);url.searchParams.set('date',currentDate);
-        say('در حال دریافت '+LEAGUES[league][0]+' ('+fa(i+1)+' از '+fa(keys.length)+')…');
-        const timeout=new AbortController();const abort=()=>timeout.abort();mainSignal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,28000);
-        try{
-          const r=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:timeout.signal});const data=await r.json();
-          if(!r.ok||data?.success!==true||!Array.isArray(data.matches)||data.league!==league||data.date!==currentDate)throw Error(data?.errorCode||'FETCH_ERROR');
-          for(const m of data.matches){
-            if(!m||typeof m.id!=='string'||m.league!==league||!m.homeTeam||!m.awayTeam)continue;
-            const left=resolveTeam(m.homeTeam,teams),right=resolveTeam(m.awayTeam,teams),time=timeLabel(m.startTime);
-            next.push({id:m.id,league,left,right,time,sortTime:m.startTime||'9999',home:m.homeTeam,away:m.awayTeam,selected:Boolean(left&&right&&left!==right&&time)});
-          }
-        }catch(e){if(token!==generation)return;errors.push(LEAGUES[league][0]+' ('+(e?.message==='RATE_OR_QUOTA_LIMIT'?'سقف API':e?.name==='AbortError'?'اتمام زمان':'خطای دریافت')+')');}
-        finally{clearTimeout(timer);mainSignal.removeEventListener('abort',abort);}
+      for(const offset of [-1,0,1]){
+        const day=offsetDay(today,offset),p=dateLabel(day);
+        const option=el('option','',({[-1]:'دیروز',[0]:'امروز',[1]:'فردا'})[offset]+' · '+p.weekDay+' '+p.monthDay);
+        option.value=day;date.append(option);
       }
+      date.value=today;dialog.showModal();
+      void fetchFixtures(allLeagues,false);
+    }
+    async function fetchFixtures(keys=allLeagues,preserve=false){
+      const previous=preserve?rows.slice():[];
+      invalidate(!preserve);
+      const token=generation,currentDate=date.value;controller=new AbortController();const mainSignal=controller.signal;
+      setBusy(true);say('دریافت از '+fa(keys.length)+' رقابت…');
+      progress.max=keys.length;progress.value=0;progressText.textContent='۰ از '+fa(keys.length)+' لیگ';
+      const next=[],errors=[];
+      let cursor=0,finished=0;
+      // Only two simultaneous Worker requests; the Worker also caches upstream data.
+      // Avoid firing every provider request at once on a quota-limited API key.
+      async function runQueue(){
+        while(cursor<keys.length&&token===generation&&!mainSignal.aborted){
+          const league=keys[cursor++],url=new URL(ENDPOINT);
+          url.searchParams.set('league',league);url.searchParams.set('date',currentDate);
+          const timeout=new AbortController(),abort=()=>timeout.abort();
+          mainSignal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,28000);
+          try{
+            const r=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:timeout.signal});const data=await r.json();
+            if(token!==generation)return;
+            if(!r.ok||data?.success!==true||!Array.isArray(data.matches)||data.league!==league||data.date!==currentDate)throw Error(data?.errorCode||'FETCH_ERROR');
+            for(const m of data.matches){
+              if(!m||typeof m.id!=='string'||m.league!==league||!m.homeTeam||!m.awayTeam)continue;
+              const left=resolveTeam(m.homeTeam,teams),right=resolveTeam(m.awayTeam,teams),time=timeLabel(m.startTime);
+              next.push({id:m.id,league,left,right,time,sortTime:typeof m.startTime==='string'&&Number.isFinite(Date.parse(m.startTime))?m.startTime:'9999',home:m.homeTeam,away:m.awayTeam,selected:false,editing:false});
+            }
+          }catch(e){
+            if(token!==generation)return;
+            errors.push({league,reason:e?.message==='RATE_OR_QUOTA_LIMIT'?'سقف API':e?.name==='AbortError'?'اتمام زمان':'خطای دریافت'});
+          }finally{
+            clearTimeout(timer);mainSignal.removeEventListener('abort',abort);
+            if(token===generation){finished++;progress.value=finished;progressText.textContent=fa(finished)+' از '+fa(keys.length)+' لیگ بررسی شد';}
+          }
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(2,keys.length)},runQueue));
       if(token!==generation)return;
-      rows=[...new Map(next.map(r=>[r.league+'|'+r.id,r])).values()].sort((a,b)=>a.sortTime.localeCompare(b.sortTime)||a.id.localeCompare(b.id));
-      resultDate=currentDate;busy=false;controller=null;fetchButton.disabled=false;renderRows();
-      const msg=rows.length?fa(rows.length)+' مسابقه دریافت شد. لوگوهای نامشخص را دستی انتخاب کنید.':'مسابقه‌ای برای لیگ‌ها و تاریخ انتخابی در پاسخ سرویس پیدا نشد.';
-      say(msg+(errors.length?' دریافت ناموفق: '+errors.join('، '):''),errors.length>0);
+      const previousMap=new Map(previous.map(r=>[r.league+'|'+r.id,r]));
+      rows=[...new Map([...previous,...next.map(r=>previousMap.get(r.league+'|'+r.id)||r)].map(r=>[r.league+'|'+r.id,r])).values()]
+        .sort((a,b)=>a.sortTime.localeCompare(b.sortTime)||a.id.localeCompare(b.id));
+      resultDate=currentDate;controller=null;failed=errors;setBusy(false);renderRows();
+      const incomplete=rows.filter(r=>!eligible(r)).length;
+      const count=fa(rows.length)+' مسابقه';
+      let msg=rows.length?count+' · برای انتخاب روی کارت بزنید':'۰ مسابقه دریافت شد';
+      if(incomplete)msg+=' · '+fa(incomplete)+' نیازمند تکمیل';
+      if(errors.length){msg+=' · '+fa(errors.length)+' لیگ ناموفق';status.title=errors.map(e=>LEAGUES[e.league][0]+' ('+e.reason+')').join('، ');retry.hidden=false;retry.title=status.title;}
+      else {status.title='';retry.title='';}
+      say(msg,errors.length>0);
     }
     function createPages(){
       const picks=selected();if(busy||!picks.length||picks.some(r=>!eligible(r))||!resultDate)return;
@@ -169,9 +270,14 @@
     }
     opener.addEventListener('click',open);
     document.getElementById('smartFixtureClose').addEventListener('click',()=>dialog.close());
-    date.addEventListener('change',invalidate);leagueBox.addEventListener('change',invalidate);
-    dialog.addEventListener('close',invalidate);fetchButton.addEventListener('click',fetchFixtures);
-    selectAll.addEventListener('click',()=>{const all=rows.every(r=>r.selected);rows.forEach(r=>{r.selected=!all;});renderRows();});
+    date.addEventListener('change',()=>{if(dialog.open)void fetchFixtures(allLeagues,false);});
+    dialog.addEventListener('close',()=>{if(!dialog.open)invalidate();});
+    retry.addEventListener('click',()=>{if(!busy&&failed.length)void fetchFixtures(failed.map(e=>e.league),true);});
+    selectAll.addEventListener('click',()=>{
+      const all=rows.every(r=>r.selected);
+      rows.forEach(r=>{r.selected=!all;const view=cardViews.get(r);if(r.selected&&!eligible(r))view?.setEditing(true);view?.sync();});
+      updateSummary();
+    });
     applyButton.addEventListener('click',createPages);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
