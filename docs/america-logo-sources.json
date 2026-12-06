@@ -1,0 +1,402 @@
+{
+  "note": "Team and league marks belong to their owners. Review usage rights. Color values are artwork-derived suggestions, not certified brand colors.",
+  "credits": [
+    "NWSL official website",
+    "Gainbridge Super League official website",
+    "ESPN (fallback)",
+    "football-logos.cc (fallback)",
+    "Wikimedia Commons (league logo)"
+  ],
+  "assets": [
+    {
+      "id": "angel-city-fc",
+      "name": "انجل سیتی",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        378,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436088/prd/assets/teams/angel-city-fc.svg"
+    },
+    {
+      "id": "bay-fc",
+      "name": "بی اف‌سی",
+      "sourceDimensions": [
+        500,
+        500
+      ],
+      "outputDimensions": [
+        460,
+        460
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://a.espncdn.com/i/teamlogos/soccer/500/22187.png"
+    },
+    {
+      "id": "boston-legacy-fc",
+      "name": "بوستون لگسی",
+      "sourceDimensions": [
+        500,
+        500
+      ],
+      "outputDimensions": [
+        342,
+        460
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://a.espncdn.com/i/teamlogos/soccer/500/131562.png"
+    },
+    {
+      "id": "chicago-stars-fc",
+      "name": "شیکاگو استارز",
+      "sourceDimensions": [
+        500,
+        500
+      ],
+      "outputDimensions": [
+        308,
+        460
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://a.espncdn.com/i/teamlogos/soccer/500/15360.png"
+    },
+    {
+      "id": "denver-summit-fc",
+      "name": "دنور سامیت",
+      "sourceDimensions": [
+        500,
+        500
+      ],
+      "outputDimensions": [
+        348,
+        459
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://a.espncdn.com/i/teamlogos/soccer/500/131563.png"
+    },
+    {
+      "id": "gotham-fc",
+      "name": "گاتهام",
+      "sourceDimensions": [
+        500,
+        500
+      ],
+      "outputDimensions": [
+        324,
+        460
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://a.espncdn.com/i/teamlogos/soccer/500/15364.png"
+    },
+    {
+      "id": "houston-dash",
+      "name": "هیوستون دش",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        490,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436093/prd/assets/teams/houston-dash.svg"
+    },
+    {
+      "id": "kansas-city-current",
+      "name": "کانزاس سیتی کارنت",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        506,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436094/prd/assets/teams/kansas-city-current.svg"
+    },
+    {
+      "id": "north-carolina-courage",
+      "name": "کارولینای شمالی کورج",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        459,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1712866345/prd/assets/teams/north-carolina-courage.svg"
+    },
+    {
+      "id": "orlando-pride",
+      "name": "اورلاندو پراید",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        600,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436099/prd/assets/teams/orlando-pride.svg"
+    },
+    {
+      "id": "portland-thorns-fc",
+      "name": "پورتلند تورنز",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        597,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436101/prd/assets/teams/portland-thorns-fc.svg"
+    },
+    {
+      "id": "racing-louisville-fc",
+      "name": "ریسینگ لوئیویل",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        600,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436103/prd/assets/teams/racing-louisville-fc.svg"
+    },
+    {
+      "id": "san-diego-wave-fc",
+      "name": "سن دیگو ویو",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        488,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1707154348/stg/assets/teams/san-diego-wave-fc.svg"
+    },
+    {
+      "id": "seattle-reign-fc",
+      "name": "سیاتل رین",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        394,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436107/prd/assets/teams/seattle-reign.svg"
+    },
+    {
+      "id": "utah-royals-fc",
+      "name": "یوتا رویالز",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        520,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1710436109/prd/assets/teams/utah-royals-fc.svg"
+    },
+    {
+      "id": "washington-spirit",
+      "name": "واشینگتن اسپیریت",
+      "sourceDimensions": [
+        640,
+        640
+      ],
+      "outputDimensions": [
+        600,
+        555
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://images.nwslsoccer.com/image/private/t_q-best/v1712866158/prd/assets/teams/washington-spirit.svg"
+    },
+    {
+      "id": "brooklyn-fc",
+      "name": "بروکلین",
+      "sourceDimensions": [
+        200,
+        200
+      ],
+      "outputDimensions": [
+        163,
+        200
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.gainbridgesuperleague.com/wp-content/uploads/sites/9/2024/04/Brooklyn-FC-crest.png"
+    },
+    {
+      "id": "carolina-ascent-fc",
+      "name": "کارولینا اسنت",
+      "sourceDimensions": [
+        1024,
+        1024
+      ],
+      "outputDimensions": [
+        464,
+        600
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.gainbridgesuperleague.com/wp-content/uploads/sites/9/2024/03/CAROLINA_ASCENT_Logo_00657f.webp"
+    },
+    {
+      "id": "dallas-trinity-fc",
+      "name": "دالاس ترینیتی",
+      "sourceDimensions": [
+        993,
+        1101
+      ],
+      "outputDimensions": [
+        541,
+        600
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.gainbridgesuperleague.com/wp-content/uploads/sites/9/2024/05/DTFC-Crest-transparent.png"
+    },
+    {
+      "id": "dc-power-fc",
+      "name": "دی‌سی پاور",
+      "sourceDimensions": [
+        500,
+        500
+      ],
+      "outputDimensions": [
+        323,
+        483
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.gainbridgesuperleague.com/wp-content/uploads/sites/9/2024/06/DC-Power-Light-Background.png"
+    },
+    {
+      "id": "fort-lauderdale-united-fc",
+      "name": "فورت لادردیل یونایتد",
+      "sourceDimensions": [
+        512,
+        512
+      ],
+      "outputDimensions": [
+        498,
+        498
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.ftlutd.com/wp-content/uploads/sites/152/2024/02/cropped-cropped-cropped-FTL-UTD.png"
+    },
+    {
+      "id": "lexington-sc",
+      "name": "لکسینگتون",
+      "sourceDimensions": [
+        417,
+        418
+      ],
+      "outputDimensions": [
+        259,
+        415
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.gainbridgesuperleague.com/wp-content/uploads/sites/9/2024/03/Lex-Logo-200x200-1.png"
+    },
+    {
+      "id": "sporting-jax",
+      "name": "اسپورتینگ جکس",
+      "sourceDimensions": [
+        2234,
+        2234
+      ],
+      "outputDimensions": [
+        600,
+        600
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.gainbridgesuperleague.com/wp-content/uploads/sites/9/2023/12/cropped-PRIMARY-CREST-TM.png"
+    },
+    {
+      "id": "tampa-bay-sun-fc",
+      "name": "تمپا بی سان",
+      "sourceDimensions": [
+        200,
+        200
+      ],
+      "outputDimensions": [
+        200,
+        200
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://www.gainbridgesuperleague.com/wp-content/uploads/sites/9/2023/11/Tampa-Bay-Sun.png"
+    },
+    {
+      "id": "nwsl-usa",
+      "name": "لیگ NWSL آمریکا",
+      "sourceDimensions": [
+        500,
+        500
+      ],
+      "outputDimensions": [
+        460,
+        426
+      ],
+      "vector": false,
+      "hasTransparency": true,
+      "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/2323.png"
+    },
+    {
+      "id": "usl-super-league-usa",
+      "name": "سوپرلیگ زنان آمریکا (USL)",
+      "sourceDimensions": [
+        640,
+        819
+      ],
+      "outputDimensions": [
+        471,
+        600
+      ],
+      "vector": true,
+      "hasTransparency": true,
+      "source": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Gainbridge_Super_League.svg"
+    }
+  ]
+}

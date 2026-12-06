@@ -496,5 +496,221 @@
     "name": "ایبار",
     "image": "assets/teams/eybar.webp",
     "color": "#073b74"
+  },
+  {
+    "id": "angel-city-fc",
+    "name": "انجل سیتی",
+    "nameEn": "Angel City FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/angel-city-fc.webp",
+    "color": "#f09090"
+  },
+  {
+    "id": "bay-fc",
+    "name": "بی اف‌سی",
+    "nameEn": "Bay FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/bay-fc.webp",
+    "color": "#103030"
+  },
+  {
+    "id": "boston-legacy-fc",
+    "name": "بوستون لگسی",
+    "nameEn": "Boston Legacy FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/boston-legacy-fc.webp",
+    "color": "#10f070"
+  },
+  {
+    "id": "chicago-stars-fc",
+    "name": "شیکاگو استارز",
+    "nameEn": "Chicago Stars FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/chicago-stars-fc.webp",
+    "color": "#103050"
+  },
+  {
+    "id": "denver-summit-fc",
+    "name": "دنور سامیت",
+    "nameEn": "Denver Summit FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/denver-summit-fc.webp",
+    "color": "#107050"
+  },
+  {
+    "id": "gotham-fc",
+    "name": "گاتهام",
+    "nameEn": "Gotham FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/gotham-fc.webp",
+    "color": "#b0f0f0"
+  },
+  {
+    "id": "houston-dash",
+    "name": "هیوستون دش",
+    "nameEn": "Houston Dash",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/houston-dash.webp",
+    "color": "#507090"
+  },
+  {
+    "id": "kansas-city-current",
+    "name": "کانزاس سیتی کارنت",
+    "nameEn": "Kansas City Current",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/kansas-city-current.webp",
+    "color": "#d03030"
+  },
+  {
+    "id": "north-carolina-courage",
+    "name": "کارولینای شمالی کورج",
+    "nameEn": "North Carolina Courage",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/north-carolina-courage.webp",
+    "color": "#105070"
+  },
+  {
+    "id": "orlando-pride",
+    "name": "اورلاندو پراید",
+    "nameEn": "Orlando Pride",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/orlando-pride.webp",
+    "color": "#703090"
+  },
+  {
+    "id": "portland-thorns-fc",
+    "name": "پورتلند تورنز",
+    "nameEn": "Portland Thorns FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/portland-thorns-fc.webp",
+    "color": "#901010"
+  },
+  {
+    "id": "racing-louisville-fc",
+    "name": "ریسینگ لوئیویل",
+    "nameEn": "Racing Louisville FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/racing-louisville-fc.webp",
+    "color": "#d0b0f0"
+  },
+  {
+    "id": "san-diego-wave-fc",
+    "name": "سن دیگو ویو",
+    "nameEn": "San Diego Wave FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/san-diego-wave-fc.webp",
+    "color": "#f01090"
+  },
+  {
+    "id": "seattle-reign-fc",
+    "name": "سیاتل رین",
+    "nameEn": "Seattle Reign FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/seattle-reign-fc.webp",
+    "color": "#b09050"
+  },
+  {
+    "id": "utah-royals-fc",
+    "name": "یوتا رویالز",
+    "nameEn": "Utah Royals FC",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/utah-royals-fc.webp",
+    "color": "#101030"
+  },
+  {
+    "id": "washington-spirit",
+    "name": "واشینگتن اسپیریت",
+    "nameEn": "Washington Spirit",
+    "league": "nwsl",
+    "country": "US",
+    "image": "assets/teams/washington-spirit.webp",
+    "color": "#38445b"
+  },
+  {
+    "id": "brooklyn-fc",
+    "name": "بروکلین",
+    "nameEn": "Brooklyn FC",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/brooklyn-fc.webp",
+    "color": "#38445b"
+  },
+  {
+    "id": "carolina-ascent-fc",
+    "name": "کارولینا اسنت",
+    "nameEn": "Carolina Ascent FC",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/carolina-ascent-fc.webp",
+    "color": "#103050"
+  },
+  {
+    "id": "dallas-trinity-fc",
+    "name": "دالاس ترینیتی",
+    "nameEn": "Dallas Trinity FC",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/dallas-trinity-fc.webp",
+    "color": "#501030"
+  },
+  {
+    "id": "dc-power-fc",
+    "name": "دی‌سی پاور",
+    "nameEn": "DC Power FC",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/dc-power-fc.webp",
+    "color": "#1070d0"
+  },
+  {
+    "id": "fort-lauderdale-united-fc",
+    "name": "فورت لادردیل یونایتد",
+    "nameEn": "Fort Lauderdale United FC",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/fort-lauderdale-united-fc.webp",
+    "color": "#b0f0f0"
+  },
+  {
+    "id": "lexington-sc",
+    "name": "لکسینگتون",
+    "nameEn": "Lexington SC",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/lexington-sc.webp",
+    "color": "#103010"
+  },
+  {
+    "id": "sporting-jax",
+    "name": "اسپورتینگ جکس",
+    "nameEn": "Sporting JAX",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/sporting-jax.webp",
+    "color": "#10b0f0"
+  },
+  {
+    "id": "tampa-bay-sun-fc",
+    "name": "تمپا بی سان",
+    "nameEn": "Tampa Bay Sun FC",
+    "league": "usl-super-league",
+    "country": "US",
+    "image": "assets/teams/tampa-bay-sun-fc.webp",
+    "color": "#101050"
   }
 ]

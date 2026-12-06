@@ -34,5 +34,19 @@
     "name": "لیگ قهرمانان اروپا",
     "image": "assets/leagues/champions-league-europe.webp",
     "type": "league"
+  },
+  {
+    "id": "nwsl-usa",
+    "name": "لیگ NWSL آمریکا",
+    "nameEn": "NWSL",
+    "type": "league",
+    "image": "assets/leagues/nwsl-usa.webp"
+  },
+  {
+    "id": "usl-super-league-usa",
+    "name": "سوپرلیگ زنان آمریکا (USL)",
+    "nameEn": "Gainbridge Super League",
+    "type": "league",
+    "image": "assets/leagues/usl-super-league-usa.webp"
   }
 ]
