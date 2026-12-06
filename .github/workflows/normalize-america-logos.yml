@@ -1,0 +1,113 @@
+name: Standardize WoSoCenter America logos
+'on':
+  push:
+    branches: [main]
+    paths: ['.github/workflows/normalize-america-logos.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: woso-america-logo-normalize
+  cancel-in-progress: false
+jobs:
+  normalize:
+    if: github.repository == 'ByMehrdadZamani/wosocenter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Pillow
+        run: python -m pip install 'Pillow>=11,<13'
+      - name: Normalize existing local logos
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/normalize-america.py" <<'PYCODE'
+          import json, math, statistics, io
+          from pathlib import Path
+          from PIL import Image
+          IDS='angel-city-fc bay-fc boston-legacy-fc chicago-stars-fc denver-summit-fc gotham-fc houston-dash kansas-city-current north-carolina-courage orlando-pride portland-thorns-fc racing-louisville-fc san-diego-wave-fc seattle-reign-fc utah-royals-fc washington-spirit brooklyn-fc carolina-ascent-fc dallas-trinity-fc dc-power-fc fort-lauderdale-united-fc lexington-sc sporting-jax tampa-bay-sun-fc'.split()
+          BOXES=[(191,146),(38,35)]
+          NAMES={'nwsl-usa':'NWSL آمریکا','usl-super-league-usa':'سوپرلیگ زنان آمریکا'}
+          def read(p):return json.loads(Path(p).read_text(encoding='utf-8'))
+          def dump(v):return (json.dumps(v,ensure_ascii=False,indent=2)+'\n').encode()
+          def load(p):
+              with Image.open(p) as im:return im.convert('RGBA')
+          def metrics(im):
+              a=im.getchannel('A'); b=a.point(lambda v:255 if v>=24 else 0).getbbox()
+              if not b:raise ValueError('Empty logo')
+              w,h=b[2]-b[0],b[3]-b[1]; area=sum(i*n for i,n in enumerate(a.histogram()))/255
+              vals=[]
+              for W,H in BOXES:
+                  k=min(W/im.width,H/im.height)
+                  vals.append((w*k/W,h*k/H,math.sqrt(area)*k/math.sqrt(W*H)))
+              return math.log(w/h),vals
+          
+          def run(root=Path('.')):
+              teams=read(root/'data/teams.json'); flags=read(root/'data/flags.json')
+              by={x['id']:x for x in teams}; fl={x['id']:x for x in flags}
+              assert len(by)==len(teams) and len(fl)==len(flags)
+              assert set(IDS)<=by.keys() and NAMES.keys()<=fl.keys()
+              refs=[]
+              for x in teams:
+                  if x['id'] in IDS:continue
+                  im=load(root/x['image']); refs.append(metrics(im))
+              assert len(refs)>=50,'Not enough existing reference logos'
+              changes={}; sizes={}
+              for id in IDS:
+                  p=root/by[id]['image']; im=load(p); aspect, vals=metrics(im)
+                  near=sorted(refs,key=lambda t:abs(t[0]-aspect))[:17]
+                  factors=[]
+                  for j,m in enumerate(vals):
+                      target=[statistics.median(r[1][j][k] for r in near) for k in range(3)]
+                      factors.extend(t/max(v,1e-8) for t,v in zip(target,m))
+                  scale=min(1.,*factors)
+                  # Do not enlarge any crest. Preserve the original pixels and aspect ratio by adding transparent margins only.
+                  if scale<0.975:
+                      w=max(im.width,math.ceil(im.width/scale)); h=max(im.height,math.ceil(im.height/scale))
+                      assert w<=8192 and h<=8192,'Unexpected canvas size'
+                      out=Image.new('RGBA',(w,h)); x=(w-im.width)//2;y=(h-im.height)//2
+                      out.paste(im,(x,y)); b=io.BytesIO();out.save(b,format='WEBP',lossless=True,method=6,exact=True)
+                      with Image.open(io.BytesIO(b.getvalue())) as check:
+                          check.load(); assert check.size==(w,h)
+                          from PIL import ImageChops
+                          assert all(ch.getbbox() is None for ch in ImageChops.difference(check.convert('RGBA').crop((x,y,x+im.width,y+im.height)),im).split()[3:])
+                          assert check.getchannel('A').getextrema()[0]==0
+                      changes[p]=b.getvalue(); sizes[id]=[w,h]
+                      print(f'{id}: {im.size} -> {(w,h)}; displayed scale {scale:.3f}')
+                  else:
+                      sizes[id]=list(im.size); print(f'{id}: already within reference size')
+              for id,name in NAMES.items():fl[id]['name']=name
+              changes[root/'data/flags.json']=dump(flags)
+              report=root/'docs/america-logo-sources.json'
+              if report.exists():
+                  d=read(report)
+                  for r in d.get('assets',[]):
+                      if r.get('id') in sizes:r['outputDimensions']=sizes[r['id']]
+                      if r.get('id') in NAMES:r['name']=NAMES[r['id']]
+                  changes[report]=dump(d)
+              # No files touched until every reference and target has been validated.
+              for p,b in changes.items():
+                  if p.read_bytes()!=b:p.write_bytes(b)
+              print(f'Checked {len(IDS)} new teams against {len(refs)} existing teams; {len(sizes)} target logos; {len(teams)} teams retained; {len(flags)} leagues retained.')
+          if __name__=='__main__':run()
+          PYCODE
+          python "$RUNNER_TEMP/normalize-america.py"
+      - name: Commit only the requested changes
+        shell: bash
+        run: |
+          git add -- assets/teams data/flags.json
+          if [ -f docs/america-logo-sources.json ]; then git add -- docs/america-logo-sources.json; fi
+          if git diff --cached --quiet; then
+            echo 'Already normalized.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Standardize American club logo display sizes and league labels'
+          git push origin HEAD:main
+          echo 'Logo sizing and league labels updated.' >> "$GITHUB_STEP_SUMMARY"
