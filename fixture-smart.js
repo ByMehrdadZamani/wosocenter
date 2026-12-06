@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.1 — parallel loading, progressive results and per-date cache. */
+/* WoSoCenter smart fixture import v3.2 — daily prepared fixtures, saved-only preloading and progressive fallback. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -109,7 +109,8 @@
   // The cache belongs to the current Iran calendar day, separately for each date and league.
   // Empty successful results are cached too. Failed requests never enter the cache.
   const CACHE_KEY='woso-smart-fixtures-cache-v3';
-  let dayCache={day:'',entries:{}};
+  let dayCache={day:'',entries:{},prepared:{}};
+  const PREPARED_TTL=26*60*60*1000;
   function validMatches(matches,league){
     return Array.isArray(matches)&&matches.every(m=>m&&typeof m.id==='string'&&m.league===league&&
       m.homeTeam&&typeof m.homeTeam==='object'&&m.awayTeam&&typeof m.awayTeam==='object');
@@ -117,24 +118,51 @@
   function cacheForToday(){
     const today=iranDay(new Date());
     if(dayCache.day!==today){
-      dayCache={day:today,entries:{}};
+      dayCache={day:today,entries:{},prepared:{}};
       try{
         const saved=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
-        if(saved?.day===today&&saved.entries&&typeof saved.entries==='object'&&!Array.isArray(saved.entries))dayCache=saved;
+        if(saved?.day===today&&saved.entries&&typeof saved.entries==='object'&&!Array.isArray(saved.entries))dayCache={day:today,entries:saved.entries,prepared:saved.prepared&&typeof saved.prepared==='object'&&!Array.isArray(saved.prepared)?saved.prepared:{}};
         else localStorage.removeItem(CACHE_KEY);
       }catch(_){}
     }
     return dayCache;
   }
   function cached(date,league){
-    const value=cacheForToday().entries[date+'|'+league];
+    const cache=cacheForToday(),key=date+'|'+league,stamp=cache.prepared[key];
+    if(stamp&&(!Number.isFinite(Date.parse(stamp))||new Date().getTime()-Date.parse(stamp)>=PREPARED_TTL)){
+      delete cache.entries[key];delete cache.prepared[key];
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify(cache));}catch(_){}
+      return null;
+    }
+    const value=cache.entries[key];
     return validMatches(value,league)?value:null;
   }
-  function remember(date,league,matches,requestDay){
+  function remember(date,league,matches,requestDay,updatedAt){
     const cache=cacheForToday();
     if(cache.day!==requestDay)return;
-    cache.entries[date+'|'+league]=matches;
+    const key=date+'|'+league;
+    cache.entries[key]=matches;
+    if(updatedAt&&Number.isFinite(Date.parse(updatedAt)))cache.prepared[key]=updatedAt;
+    else delete cache.prepared[key];
     try{localStorage.setItem(CACHE_KEY,JSON.stringify(cache));}catch(_){}
+  }
+  // Loading the page only reads prepared data from the Worker; it never triggers the upstream API.
+  // Missing snapshots are left untouched and will use the normal fallback only when a date is opened.
+  async function preloadPrepared(day){
+    await Promise.all(Object.keys(LEAGUES).map(async league=>{
+      if(cached(day,league)!==null)return;
+      const url=new URL(ENDPOINT);
+      url.searchParams.set('league',league);url.searchParams.set('date',day);url.searchParams.set('saved','1');
+      const timeout=new AbortController(),timer=setTimeout(()=>timeout.abort(),2500);
+      try{
+        const r=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:timeout.signal});
+        if(!r.ok)return;
+        const data=await r.json();
+        if(data?.success===true&&data.prepared===true&&!data.partial&&data.league===league&&data.date===day&&validMatches(data.matches,league)&&Number.isFinite(Date.parse(data.updatedAt))&&cached(day,league)===null){
+          remember(day,league,data.matches,day,data.updatedAt);
+        }
+      }catch(_){}finally{clearTimeout(timer);}
+    }));
   }
   const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
   const fa=n=>Number(n).toLocaleString('fa-IR');
@@ -150,6 +178,8 @@
     const selectAll=document.getElementById('smartFixtureSelectAll');
     const allLeagues=Object.keys(LEAGUES);
     let rows=[],resultDate='',generation=0,controller=null,busy=false,failed=[];
+    const preloadDay=iranDay(new Date());
+    let preloading=null;
     const cardViews=new Map();
     const say=(value,error=false)=>{status.textContent=value;status.dataset.error=String(error);};
     const selected=()=>rows.filter(r=>r.selected);
@@ -252,6 +282,11 @@
       invalidate(!preserve);
       const token=generation,currentDate=date.value,requestDay=iranDay(new Date());
       resultDate=currentDate;
+      if(preloading&&currentDate===preloadDay&&keys.some(league=>cached(currentDate,league)===null)){
+        setBusy(true);say('در حال خواندن برنامه آماده…');progress.max=5;progress.value=0;progressText.textContent='بررسی حافظه روزانه';
+        await preloading;
+        if(token!==generation)return;
+      }
       const errors=[],missing=[];
       function mergeMatches(league,matches,partial=false){
         const previous=new Map(rows.filter(r=>r.league===league).map(r=>[r.id,r]));
@@ -284,7 +319,7 @@
           try{
             const r=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:timeout.signal});const data=await r.json();
             if(!r.ok||data?.success!==true||data.league!==league||data.date!==currentDate||!validMatches(data.matches,league))throw Error(data?.errorCode||'FETCH_ERROR');
-            if(!data.partial)remember(currentDate,league,data.matches,requestDay);
+            if(!data.partial)remember(currentDate,league,data.matches,requestDay,data.prepared?data.updatedAt:undefined);
             if(token!==generation)return;
             mergeMatches(league,data.matches,Boolean(data.partial));
             if(data.partial)errors.push({league,reason:'دریافت ناقص · '+reasonFor(data.errorCode)});
@@ -303,8 +338,11 @@
       controller=null;failed=errors;setBusy(false);renderRows();
       const incomplete=rows.filter(r=>!eligible(r)).length;
       let msg=rows.length?fa(rows.length)+' مسابقه · برای انتخاب روی کارت بزنید':(errors.length?'لیست کامل دریافت نشد':'۰ مسابقه دریافت شد');
-      if(!missing.length)msg+=' · از حافظه، بدون درخواست جدید';
-      else if(cacheCount)msg+=' · '+fa(cacheCount)+' لیگ از حافظه';
+      const prepared=allLeagues.map(league=>cacheForToday().prepared[currentDate+'|'+league]).filter(stamp=>stamp&&Number.isFinite(Date.parse(stamp))).sort();
+      if(prepared.length===allLeagues.length)msg+=' · برنامه آماده از '+timeLabel(prepared[0]);
+      else if(prepared.length)msg+=' · '+fa(prepared.length)+' لیگ از برنامه آماده';
+      if(!missing.length)msg+=' · بدون درخواست جدید';
+      else if(cacheCount&&!prepared.length)msg+=' · '+fa(cacheCount)+' لیگ از حافظه';
       if(incomplete)msg+=' · '+fa(incomplete)+' غیرقابل افزودن';
       if(errors.length){msg+=' · '+fa(errors.length)+' لیگ ناقص یا ناموفق';status.title=errors.map(e=>LEAGUES[e.league][0]+' ('+e.reason+')').join('، ');retry.hidden=false;retry.title=status.title;}
       else {status.title='';retry.title='';}
@@ -340,6 +378,9 @@
       updateSummary();
     });
     applyButton.addEventListener('click',createPages);
+    if(allLeagues.some(league=>cached(preloadDay,league)===null)){
+      preloading=preloadPrepared(preloadDay).finally(()=>{preloading=null;});
+    }
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
