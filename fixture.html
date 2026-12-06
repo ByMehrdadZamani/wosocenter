@@ -9,6 +9,7 @@
   <link rel="preload" href="assets/fonts/files/Ario-Dots1.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="assets/fonts/fonts.css?v=4.1" />
   <link rel="stylesheet" href="styles.css?v=6.9" />
+  <script src="fixture-countries.js?v=1.1.0-mobile" defer></script>
   <script src="app.js?v=6.11.0" defer></script>
 <style>
 /* A meaningful first frame while the deferred editor code and poster images load. */
@@ -26,6 +27,15 @@
 .woso-firstpaint .woso-fp-dots i:nth-child(2){animation-delay:.2s}.woso-firstpaint .woso-fp-dots i:nth-child(3){animation-delay:.4s}
 @keyframes woso-fp-pulse{to{opacity:1;transform:scale(1.22)}}
 @media(prefers-reduced-motion:reduce){.woso-firstpaint .woso-fp-dots i{animation:none}}
+/* Country picker tabs, scoped to the fixture asset dialog. */
+#fixtureAssetTabs{display:flex;gap:6px;margin:0 0 12px;padding:4px;background:var(--input);border:1px solid var(--edge);border-radius:11px}
+#fixtureAssetTabs[hidden]{display:none!important}
+#fixtureAssetTabs button{flex:1;min-width:0;padding:9px 5px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:750}
+#fixtureAssetTabs button:hover{color:var(--text);border-color:var(--edge)}
+#fixtureAssetTabs button.is-active{background:var(--panel2);border-color:var(--violet);color:var(--violet)}
+#assetResults .fixture-country-result .result-thumb img{transform:scale(1.16)}
+#assetResults .fixture-country-result.is-selected{border-color:var(--violet)}
+@media(max-width:480px){#fixtureAssetTabs button{min-height:40px}#assetDialog:has(#fixtureAssetTabs:not([hidden])) .asset-results{max-height:min(480px,48dvh)}}
 </style>
 <link rel="stylesheet" href="woso-download.css?v=6.1.0">
 <script defer src="woso-download.js?v=6.1.0"></script>
@@ -110,6 +120,10 @@
   </dialog>
   <dialog class="picker-dialog" id="assetDialog" tabindex="-1" aria-labelledby="assetDialogTitle">
     <div class="dialog-head"><div><h2 id="assetDialogTitle">انتخاب از فهرست</h2><p id="assetCount">برای انتخاب روی یک مورد بزنید.</p></div><button type="button" class="dialog-close" data-close-dialog="assetDialog" aria-label="بستن">×</button></div>
+    <div id="fixtureAssetTabs" role="group" aria-label="نوع تیم" hidden>
+      <button type="button" class="is-active" data-fixture-asset-tab="teams" aria-pressed="true">تیم‌ها</button>
+      <button type="button" data-fixture-asset-tab="countries" aria-pressed="false">کشورها</button>
+    </div>
     <div class="dialog-search"><span aria-hidden="true">⌕</span><input id="assetSearch" type="search" autocomplete="off" autocapitalize="off" inputmode="search" placeholder="جست‌وجوی نام تیم، کشور یا پترن…" aria-label="جست‌وجوی فهرست"/></div>
     <div class="asset-results" id="assetResults"></div>
   </dialog>
