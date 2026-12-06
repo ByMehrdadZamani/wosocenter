@@ -425,3 +425,151 @@
   if (document.readyState === 'complete') install();
   else document.addEventListener('DOMContentLoaded',install,{once:true});
 })();
+
+/* Fixture-only v5 — compact match accordion, accessible pointer reordering and stable time sort. */
+(() => {
+  'use strict';
+  let installed = false;
+  const fa = n => Number(n).toLocaleString('fa-IR');
+  function timeValue(value) {
+    const s = String(value ?? '').normalize('NFKC').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[\u200e\u200f\u061c]/g,'').trim();
+    const m = s.match(/^(?:ساعت\s*)?(\d{1,2})\s*[:٫.]\s*(\d{2})$/);
+    if (!m) return Infinity;
+    const h=Number(m[1]),min=Number(m[2]);
+    return (h<24&&min<60)||(h===24&&min===0) ? h*60+min : Infinity;
+  }
+  function install() {
+    if(installed||typeof refreshGames!=='function'||typeof state==='undefined')return;
+    const list=document.getElementById('gamesList'),sort=document.getElementById('fixtureSortGames'),add=document.getElementById('addGameBtn');
+    if(!list||!sort||!add)return;
+    installed=true;
+    const oldRefresh=refreshGames;
+    const icon=(path,cls='')=>`<svg class="${cls}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+    const grip=icon('<circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>');
+    const chevron=icon('<path d="m6 9 6 6 6-6"/>','fixture-chevron');
+    const clock=icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+    const up=icon('<path d="m6 15 6-6 6 6"/>'),down=chevron;
+    let expanded=null,previous=[],pageState=state,adding=false,drag=null,raf=0;
+    const detailsOpen=new WeakMap();
+    const articles=()=>Array.from(list.querySelectorAll(':scope > .game-editor'));
+    const announce=text=>{const el=document.getElementById('fixtureMatchStatus');if(el)el.textContent=text;};
+    function teamMarkup(id,fallback) {
+      const team=findTeam(id);
+      return `<span class="fixture-mini-team"><span class="fixture-mini-logo${team?.type==='country'?' is-country':''}">${team?`<img src="${esc(team.image)}" alt="" decoding="async" draggable="false"/>`:'<span aria-hidden="true">⚽</span>'}</span><span class="fixture-mini-name">${esc(team?.name||fallback)}</span></span>`;
+    }
+    function setExpanded(match,focus=false) {
+      expanded=expanded===match?null:match;
+      for(const row of articles()) {
+        const open=state.matches[Number(row.dataset.index)]===expanded;
+        row.classList.toggle('fixture-expanded',open);
+        row.querySelector('.fixture-match-toggle')?.setAttribute('aria-expanded',String(open));
+        const panel=row.querySelector('.fixture-match-panel');if(panel)panel.hidden=!open;
+      }
+      if(focus&&expanded){const row=articles().find(a=>state.matches[Number(a.dataset.index)]===expanded);row?.querySelector('.fixture-match-toggle')?.focus({preventScroll:true});}
+    }
+    function rememberDetails(){for(const row of articles()){const m=previous[Number(row.dataset.index)];if(m)detailsOpen.set(m,!!row.querySelector('.details')?.open);}}
+    function decorate(){
+      const rows=articles();
+      rows.forEach((row,i)=>{
+        const match=state.matches[i],head=row.querySelector('.game-head');if(!match||!head)return;
+        const remove=head.querySelector('[data-remove]');
+        const panel=document.createElement('div');panel.className='fixture-match-panel';panel.id=`fixtureMatchPanel-${i}`;
+        while(head.nextSibling)panel.append(head.nextSibling);
+        const footer=document.createElement('div');footer.className='fixture-match-footer';
+        footer.innerHTML=`<button type="button" class="btn secondary fixture-step" data-fixture-step="-1" ${i===0?'disabled':''} aria-label="انتقال مسابقه به بالا">${up} بالا</button><button type="button" class="btn secondary fixture-step" data-fixture-step="1" ${i===rows.length-1?'disabled':''} aria-label="انتقال مسابقه به پایین">${down} پایین</button>`;
+        if(remove){remove.textContent='حذف مسابقه';remove.className='btn danger-text fixture-remove';footer.append(remove);}
+        panel.append(footer);
+        const compact=document.createElement('div');compact.className='fixture-match-head';
+        compact.innerHTML=`<button type="button" class="fixture-grip" aria-label="جابه‌جایی مسابقه ${fa(i+1)}؛ با کلیدهای بالا و پایین هم قابل تغییر است" title="برای جابه‌جایی بکشید">${grip}</button><button type="button" class="fixture-match-toggle" aria-expanded="false" aria-controls="${panel.id}"><span class="fixture-match-meta"><span class="fixture-match-number">مسابقه ${fa(i+1)}</span><span class="fixture-match-time">${clock}<bdi>${esc(String(match.time||'').trim()||'—')}</bdi></span></span><span class="fixture-match-teams">${teamMarkup(match.leftTeam,'تیم اول')}<span class="fixture-versus" aria-hidden="true">VS</span>${teamMarkup(match.rightTeam,'تیم دوم')}</span>${chevron}</button>`;
+        head.replaceWith(compact,panel);row.classList.add('fixture-compact-match');
+        const open=expanded===match;row.classList.toggle('fixture-expanded',open);panel.hidden=!open;compact.querySelector('.fixture-match-toggle').setAttribute('aria-expanded',String(open));
+        const detail=panel.querySelector('.details');if(detail)detail.open=!!detailsOpen.get(match);
+      });
+      previous=state.matches.slice();pageState=state;
+      sort.disabled=state.matches.length<2;
+      add.textContent=state.matches.length>=MAX_GAMES?'ظرفیت کامل است':'＋ افزودن بازی';
+      if(adding&&expanded){const row=rows.find(a=>state.matches[Number(a.dataset.index)]===expanded);if(row)requestAnimationFrame(()=>row.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}
+    }
+    refreshGames=function(){
+      if(drag)finishDrag(false,false);
+      rememberDetails();
+      if(pageState!==state||!state.matches.includes(expanded))expanded=null;
+      if(adding&&state.matches.length>previous.length)expanded=state.matches.at(-1);
+      const result=oldRefresh.apply(this,arguments);decorate();return result;
+    };
+    function applyOrder(order,label,focusMatch=null){
+      if(order.length!==state.matches.length||order.every((m,i)=>m===state.matches[i]))return false;
+      state.matches.splice(0,state.matches.length,...order);
+      refreshGames();refreshPalettes();commitHistory(label);
+      if(focusMatch){const i=state.matches.indexOf(focusMatch);articles()[i]?.querySelector('.fixture-grip')?.focus({preventScroll:true});}
+      announce('ترتیب مسابقات تغییر کرد.');return true;
+    }
+    function step(index,delta,focus=false){const to=index+delta;if(to<0||to>=state.matches.length)return;const next=state.matches.slice(),match=next[index];next.splice(index,1);next.splice(to,0,match);applyOrder(next,'جابه‌جایی مسابقه',focus?match:null);}
+    sort.addEventListener('click',()=>{
+      const order=state.matches.map((m,i)=>({m,i,t:timeValue(m.time)})).sort((a,b)=>a.t===b.t?a.i-b.i:a.t-b.t).map(x=>x.m);
+      if(!applyOrder(order,'مرتب‌سازی مسابقات براساس ساعت'))announce('مسابقات از قبل به ترتیب ساعت هستند.');
+    });
+    add.addEventListener('click',()=>{adding=true;setTimeout(()=>{adding=false;},0);},true);
+    list.addEventListener('click',e=>{
+      const toggle=e.target.closest('.fixture-match-toggle'),move=e.target.closest('[data-fixture-step]');
+      const row=e.target.closest('.game-editor');if(!row)return;
+      const i=Number(row.dataset.index);
+      if(toggle)setExpanded(state.matches[i]);
+      else if(move)step(i,Number(move.dataset.fixtureStep));
+    });
+    // Input handler runs after the original delegated input listener, so live time summaries
+    // do not require re-rendering the editable form or interrupt typing.
+    list.addEventListener('input',e=>{if(e.target.dataset.field!=='time')return;const row=e.target.closest('.game-editor');const time=row?.querySelector('.fixture-match-time bdi');if(time)time.textContent=String(e.target.value||'').trim()||'—';});
+    list.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&drag){e.preventDefault();finishDrag(false);return;}
+      if(!e.target.closest('.fixture-grip')||!['ArrowUp','ArrowDown'].includes(e.key))return;
+      e.preventDefault();step(Number(e.target.closest('.game-editor').dataset.index),e.key==='ArrowUp'?-1:1,true);
+    });
+    function animateMove(before){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const row of articles()){const old=before.get(row);if(old===undefined||row===drag?.row)continue;row.getAnimations?.().forEach(a=>a.cancel());const d=old-row.getBoundingClientRect().top;if(Math.abs(d)>1&&typeof row.animate==='function')row.animate([{transform:`translateY(${d}px)`},{transform:'translateY(0)'}],{duration:140,easing:'ease-out'});}}
+    function moveAt(y){
+      const row=drag.row;const rows=articles().filter(r=>r!==row);let target=null;
+      const top=list.getBoundingClientRect().top;
+      for(const candidate of rows){if(y<top+candidate.offsetTop+candidate.offsetHeight/2){target=candidate;break;}}
+      if((target&&row.nextElementSibling===target)||(!target&&row===list.lastElementChild))return;
+      const before=new Map(articles().map(r=>[r,r.getBoundingClientRect().top]));list.insertBefore(row,target);animateMove(before);
+    }
+    function tick(){
+      if(!drag?.started)return;
+      const bar=document.querySelector('#gamesTab > .subheading'),header=document.querySelector('.woso-editor-topbar');
+      const upper=Math.max(0,header?.getBoundingClientRect().bottom||0,bar?.getBoundingClientRect().bottom||0),lower=window.innerHeight;
+      const y=drag.y,edge=55;
+      let dy=0;if(y<upper+edge)dy=-Math.min(18,Math.max(0,(upper+edge-y)/3));else if(y>lower-edge)dy=Math.min(18,Math.max(0,(y-lower+edge)/3));
+      if(dy){window.scrollBy({top:dy,behavior:'instant'});moveAt(y);}
+      raf=requestAnimationFrame(tick);
+    }
+    function finishDrag(commit=true,rerender=true){
+      if(!drag)return;const d=drag;drag=null;cancelAnimationFrame(raf);
+      list.classList.remove('fixture-dragging');d.row.classList.remove('fixture-drag-source');
+      try{if(list.hasPointerCapture(d.id))list.releasePointerCapture(d.id);}catch{}
+      if(!d.started)return;
+      const order=articles().map(row=>d.matches[Number(row.dataset.index)]);
+      if(commit&&state===d.state&&order.every(Boolean)&&applyOrder(order,'جابه‌جایی مسابقه'))return;
+      // Restore initial DOM order if canceled, with the original open match intact.
+      if(rerender)refreshGames();
+    }
+    list.addEventListener('pointerdown',e=>{
+      const handle=e.target.closest('.fixture-grip');if(!handle||drag||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||state.matches.length<2)return;
+      drag={id:e.pointerId,row:handle.closest('.game-editor'),startY:e.clientY,startX:e.clientX,y:e.clientY,started:false,matches:state.matches.slice(),state};
+      try{list.setPointerCapture(e.pointerId);}catch{drag=null;}
+    });
+    list.addEventListener('pointermove',e=>{
+      if(!drag||drag.id!==e.pointerId)return;drag.y=e.clientY;
+      if(!drag.started){if(Math.hypot(e.clientY-drag.startY,e.clientX-drag.startX)<6)return;drag.started=true;list.classList.add('fixture-dragging');drag.row.classList.add('fixture-drag-source');raf=requestAnimationFrame(tick);}
+      if(e.cancelable)e.preventDefault();moveAt(e.clientY);
+    },{passive:false});
+    list.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId)finishDrag(true);});
+    list.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)finishDrag(false);});
+    list.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)finishDrag(false);});
+    window.addEventListener('blur',()=>finishDrag(false));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){e.preventDefault();finishDrag(false);}});
+    // If initialization already finished before this deferred adapter, decorate existing rows.
+    if(list.querySelector('.game-editor'))refreshGames();
+  }
+  document.querySelector('script[src^="app.js?"]')?.addEventListener('load',install,{once:true});
+  if(document.readyState==='complete')install();else document.addEventListener('DOMContentLoaded',install,{once:true});
+})();
