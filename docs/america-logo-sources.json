@@ -16,8 +16,8 @@
         640
       ],
       "outputDimensions": [
-        378,
-        600
+        432,
+        686
       ],
       "vector": true,
       "hasTransparency": true,
@@ -31,8 +31,8 @@
         500
       ],
       "outputDimensions": [
-        460,
-        460
+        526,
+        526
       ],
       "vector": false,
       "hasTransparency": true,
@@ -46,8 +46,8 @@
         500
       ],
       "outputDimensions": [
-        342,
-        460
+        395,
+        532
       ],
       "vector": false,
       "hasTransparency": true,
@@ -61,8 +61,8 @@
         500
       ],
       "outputDimensions": [
-        308,
-        460
+        388,
+        579
       ],
       "vector": false,
       "hasTransparency": true,
@@ -76,8 +76,8 @@
         500
       ],
       "outputDimensions": [
-        348,
-        459
+        424,
+        559
       ],
       "vector": false,
       "hasTransparency": true,
@@ -91,8 +91,8 @@
         500
       ],
       "outputDimensions": [
-        324,
-        460
+        371,
+        526
       ],
       "vector": false,
       "hasTransparency": true,
@@ -106,8 +106,8 @@
         640
       ],
       "outputDimensions": [
-        490,
-        600
+        570,
+        697
       ],
       "vector": true,
       "hasTransparency": true,
@@ -121,8 +121,8 @@
         640
       ],
       "outputDimensions": [
-        506,
-        600
+        622,
+        737
       ],
       "vector": true,
       "hasTransparency": true,
@@ -136,8 +136,8 @@
         640
       ],
       "outputDimensions": [
-        459,
-        600
+        525,
+        686
       ],
       "vector": true,
       "hasTransparency": true,
@@ -151,8 +151,8 @@
         640
       ],
       "outputDimensions": [
-        600,
-        600
+        687,
+        687
       ],
       "vector": true,
       "hasTransparency": true,
@@ -166,8 +166,8 @@
         640
       ],
       "outputDimensions": [
-        597,
-        600
+        683,
+        686
       ],
       "vector": true,
       "hasTransparency": true,
@@ -181,8 +181,8 @@
         640
       ],
       "outputDimensions": [
-        600,
-        600
+        687,
+        687
       ],
       "vector": true,
       "hasTransparency": true,
@@ -196,8 +196,8 @@
         640
       ],
       "outputDimensions": [
-        488,
-        600
+        575,
+        707
       ],
       "vector": true,
       "hasTransparency": true,
@@ -211,8 +211,8 @@
         640
       ],
       "outputDimensions": [
-        394,
-        600
+        462,
+        703
       ],
       "vector": true,
       "hasTransparency": true,
@@ -226,8 +226,8 @@
         640
       ],
       "outputDimensions": [
-        520,
-        600
+        595,
+        686
       ],
       "vector": true,
       "hasTransparency": true,
@@ -241,8 +241,8 @@
         640
       ],
       "outputDimensions": [
-        600,
-        555
+        742,
+        686
       ],
       "vector": true,
       "hasTransparency": true,
@@ -256,8 +256,8 @@
         200
       ],
       "outputDimensions": [
-        163,
-        200
+        190,
+        233
       ],
       "vector": false,
       "hasTransparency": true,
@@ -271,8 +271,8 @@
         1024
       ],
       "outputDimensions": [
-        464,
-        600
+        570,
+        736
       ],
       "vector": false,
       "hasTransparency": true,
@@ -286,8 +286,8 @@
         1101
       ],
       "outputDimensions": [
-        541,
-        600
+        641,
+        711
       ],
       "vector": false,
       "hasTransparency": true,
@@ -301,8 +301,8 @@
         500
       ],
       "outputDimensions": [
-        323,
-        483
+        399,
+        597
       ],
       "vector": false,
       "hasTransparency": true,
@@ -316,8 +316,8 @@
         512
       ],
       "outputDimensions": [
-        498,
-        498
+        570,
+        570
       ],
       "vector": false,
       "hasTransparency": true,
@@ -331,8 +331,8 @@
         418
       ],
       "outputDimensions": [
-        259,
-        415
+        321,
+        515
       ],
       "vector": false,
       "hasTransparency": true,
@@ -346,8 +346,8 @@
         2234
       ],
       "outputDimensions": [
-        600,
-        600
+        686,
+        686
       ],
       "vector": false,
       "hasTransparency": true,
@@ -361,8 +361,8 @@
         200
       ],
       "outputDimensions": [
-        200,
-        200
+        229,
+        229
       ],
       "vector": false,
       "hasTransparency": true,
@@ -370,7 +370,7 @@
     },
     {
       "id": "nwsl-usa",
-      "name": "لیگ NWSL آمریکا",
+      "name": "NWSL آمریکا",
       "sourceDimensions": [
         500,
         500
@@ -385,7 +385,7 @@
     },
     {
       "id": "usl-super-league-usa",
-      "name": "سوپرلیگ زنان آمریکا (USL)",
+      "name": "سوپرلیگ زنان آمریکا",
       "sourceDimensions": [
         640,
         819
