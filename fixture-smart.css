@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixtures v3.8 — compact league counters, three-day date cards, warm accent and instant selection. */
+/* WoSoCenter smart fixtures v3.9 — compact league counters, three-day date cards, warm accent and instant selection. */
 #smartFixtureOpen.smart-gold-btn{
   width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;
   min-height:46px;position:relative;overflow:hidden;padding:10px 12px;border:1px solid #efae4c;border-radius:12px;
@@ -57,14 +57,13 @@
   color:color-mix(in srgb,var(--smart-green) 72%,var(--text))
 }
 #smartFixtureDialog .smart-league-count[data-state=ready][data-empty=true]{
-  background:color-mix(in srgb,var(--smart-green) 5%,var(--panel2));
-  border-color:color-mix(in srgb,var(--smart-green) 36%,var(--edge));
-  color:var(--muted)
+  background:var(--input);border-color:var(--edge);color:var(--muted)
 }
+#smartFixtureDialog .smart-league-count[data-state=ready][data-empty=true] .smart-league-symbol{filter:grayscale(1);opacity:.48}
 #smartFixtureDialog .smart-league-count[data-state=pending] .smart-league-symbol{opacity:.55}
 #smartFixtureDialog .smart-league-count[data-state=partial],#smartFixtureDialog .smart-league-count[data-state=error]{
-  background:color-mix(in srgb,var(--smart-gold) 9%,var(--panel2));
-  border-color:color-mix(in srgb,var(--smart-gold) 62%,var(--edge));color:var(--smart-gold)
+  background:color-mix(in srgb,#db495c 14%,var(--panel2));
+  border-color:color-mix(in srgb,#db495c 80%,var(--edge));color:color-mix(in srgb,#db495c 75%,var(--text))
 }
 @media(max-width:420px){
   #smartFixtureDialog .smart-league-grid{gap:3px}
@@ -82,7 +81,7 @@
 #smartFixtureDialog .smart-loading{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:11px}
 #smartFixtureDialog .smart-loading strong{font-size:14px;color:var(--text)}
 #smartFixtureDialog .smart-loading span{font-size:11px;color:var(--muted)}
-#smartFixtureDialog .smart-progress{width:min(190px,65%);height:5px;border:0;border-radius:8px;overflow:hidden;appearance:none;color:var(--smart-gold);background:var(--edge);accent-color:var(--smart-gold)}
+#smartFixtureDialog .smart-progress{width:min(190px,65%);height:5px;border:0;border-radius:8px;overflow:hidden;appearance:none;color:var(--smart-gold);background:var(--edge);accent-color:var(--smart-gold);direction:rtl}
 #smartFixtureDialog .smart-progress::-webkit-progress-bar{background:var(--edge);border-radius:8px}
 #smartFixtureDialog .smart-progress::-webkit-progress-value{background:var(--smart-gold);border-radius:8px;transition:width .25s ease}
 #smartFixtureDialog .smart-progress::-moz-progress-bar{background:var(--smart-gold)}
@@ -169,11 +168,13 @@
 }
 #smartFixtureDialog .smart-presentation strong{font-size:14px;font-weight:800;line-height:1.6}
 #smartFixtureDialog .smart-presentation-percent{color:var(--smart-gold);font-size:25px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+#smartFixtureDialog .smart-presentation-track{width:min(240px,76%);direction:rtl}
+#smartFixtureDialog .smart-presentation-scale{display:flex;justify-content:space-between;margin-top:6px;color:var(--muted);font-size:10px;font-weight:650;font-variant-numeric:tabular-nums}
 #smartFixtureDialog .smart-presentation-bar{
-  appearance:none;-webkit-appearance:none;width:min(240px,76%);height:8px;
-  overflow:hidden;border:0;border-radius:20px;background:var(--edge);accent-color:var(--smart-gold);direction:ltr
+  display:block;appearance:none;-webkit-appearance:none;width:100%;height:8px;
+  overflow:hidden;border:0;border-radius:20px;background:var(--edge);accent-color:var(--smart-gold);direction:rtl
 }
 #smartFixtureDialog .smart-presentation-bar::-webkit-progress-bar{background:var(--edge);border-radius:20px}
-#smartFixtureDialog .smart-presentation-bar::-webkit-progress-value{background:linear-gradient(90deg,#c98924,#f3bd56,#ffe1a0);border-radius:20px}
-#smartFixtureDialog .smart-presentation-bar::-moz-progress-bar{background:linear-gradient(90deg,#c98924,#f3bd56,#ffe1a0);border-radius:20px}
+#smartFixtureDialog .smart-presentation-bar::-webkit-progress-value{background:linear-gradient(270deg,#c98924,#f3bd56,#ffe1a0);border-radius:20px}
+#smartFixtureDialog .smart-presentation-bar::-moz-progress-bar{background:linear-gradient(270deg,#c98924,#f3bd56,#ffe1a0);border-radius:20px}
 @media(prefers-reduced-motion:reduce){#smartFixtureOpen.smart-gold-btn,#smartFixtureDialog .smart-result{transition:none}}

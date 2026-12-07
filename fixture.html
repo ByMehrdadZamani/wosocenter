@@ -12,8 +12,8 @@
   <script src="fixture-countries.js?v=5.0.0-mobile" defer></script>
   <script src="app.js?v=6.12.1" defer></script>
   <script src="fixture-reorder.js?v=1.0.1" defer></script>
-  <link rel="stylesheet" href="fixture-smart.css?v=3.8.0" />
-  <script src="fixture-smart.js?v=3.8.0" defer></script>
+  <link rel="stylesheet" href="fixture-smart.css?v=3.9.0" />
+  <script src="fixture-smart.js?v=3.9.0" defer></script>
 <style>
 /* A meaningful first frame while the deferred editor code and poster images load. */
 .woso-firstpaint-host{position:relative;isolation:isolate}
@@ -342,14 +342,17 @@
   </header>
   <div class="smart-body">
     <div id="smartFixturePresentation" class="smart-presentation" role="status" hidden>
-      <strong>در حال آماده‌سازی فهرست بازی‌ها</strong>
+      <strong>درحال دریافت لیست بازی‌ها</strong>
       <span id="smartFixturePresentationPercent" class="smart-presentation-percent" aria-hidden="true" dir="ltr">۰٪</span>
-      <progress id="smartFixturePresentationBar" class="smart-presentation-bar" value="0" max="100" aria-label="پیشرفت آماده‌سازی فهرست بازی‌ها" dir="ltr"></progress>
+      <div class="smart-presentation-track" dir="rtl">
+        <progress id="smartFixturePresentationBar" class="smart-presentation-bar" value="0" max="100" aria-label="پیشرفت نمایش فهرست بازی‌ها" dir="rtl"></progress>
+        <div class="smart-presentation-scale" aria-hidden="true"><span dir="ltr">۰٪</span><span dir="ltr">۱۰۰٪</span></div>
+      </div>
     </div>
     <div id="smartFixtureLoading" class="smart-loading" role="status" aria-live="polite" hidden>
-      <strong id="smartFixtureLoadingTitle">در حال دریافت لیست بازی‌ها</strong>
+      <strong id="smartFixtureLoadingTitle">درحال دریافت لیست بازی‌ها</strong>
       <span id="smartFixtureProgressText">در حال اتصال به سرویس</span>
-      <progress id="smartFixtureProgress" class="smart-progress" value="0" max="7" aria-label="پیشرفت دریافت لیگ‌ها"></progress>
+      <progress id="smartFixtureProgress" class="smart-progress" value="0" max="7" aria-label="پیشرفت دریافت لیگ‌ها" dir="rtl"></progress>
     </div>
     <div id="smartFixtureResults" class="smart-results" aria-label="فهرست بازی‌ها"></div>
   </div>

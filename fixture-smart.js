@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.8 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
+/* WoSoCenter smart fixture import v3.9 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -131,20 +131,14 @@
   const CACHE_KEY='woso-smart-fixtures-cache-v3';
   let dayCache={day:'',entries:{},prepared:{}};
   const PREPARED_TTL=26*60*60*1000;
-  // Presentation is local to this browser, and never affects request or fixture cache policy.
-  const VISIT_KEY='woso-smart-fixtures-seen-v2',PRESENTATION_MS=1000;
-  let presentationVisits={day:'',dates:[]};
+  // The reveal is per document visit (including reload), not a persistent fixture-cache property.
+  const PRESENTATION_MS=1000;
+  let presentationVisits={day:'',dates:new Set()};
+  function resetPresentationVisits(){presentationVisits={day:'',dates:new Set()};}
   function firstPresentation(date,requestDay){
-    if(presentationVisits.day!==requestDay){
-      presentationVisits={day:requestDay,dates:[]};
-      try{
-        const saved=JSON.parse(localStorage.getItem(VISIT_KEY)||'null');
-        if(saved?.day===requestDay&&Array.isArray(saved.dates))presentationVisits.dates=saved.dates.filter(v=>typeof v==='string').slice(0,3);
-      }catch(_){}
-    }
-    if(presentationVisits.dates.includes(date))return false;
-    presentationVisits.dates.push(date);
-    try{localStorage.setItem(VISIT_KEY,JSON.stringify(presentationVisits));}catch(_){}
+    if(presentationVisits.day!==requestDay)presentationVisits={day:requestDay,dates:new Set()};
+    if(presentationVisits.dates.has(date))return false;
+    presentationVisits.dates.add(date);
     return true;
   }
 
@@ -259,12 +253,12 @@
       for(const [league,view] of leagueViews){
         const state=leagueStates.get(league)||'pending',total=totals.get(league)||0;
         const {card,count,name}=view;
-        const label=state==='ready'?fa(total)+' بازی':state==='partial'?fa(total)+' بازی (دریافت ناقص)':state==='error'?'دریافت ناموفق':'در حال بررسی';
+        const label=state==='ready'?fa(total)+' بازی':state==='partial'?(total?fa(total)+' بازی (دریافت ناقص)':'تعداد نامشخص (دریافت ناقص)'):state==='error'?'دریافت ناموفق':'در حال بررسی';
         card.dataset.state=state;
         card.dataset.empty=String(state==='ready'&&total===0);
         const description=name+' · '+label;
         card.title=description;card.setAttribute('aria-label',description);
-        const value=state==='ready'?fa(total):state==='partial'?(total?fa(total)+'+':'!'):state==='error'?'!':'…';
+        const value=state==='ready'?fa(total):state==='partial'?(total?fa(total)+'+':'—'):state==='error'?'—':'…';
         if(count.textContent!==value)count.textContent=value;
       }
     }
@@ -392,7 +386,7 @@
       invalidate(!preserve);
       const token=generation,currentDate=chosenDate,requestDay=iranDay(new Date());
       const firstVisit=!preserve&&firstPresentation(currentDate,requestDay);
-      if(loadingTitle)loadingTitle.textContent='در حال دریافت لیست بازی‌ها';
+      if(loadingTitle)loadingTitle.textContent='درحال دریافت لیست بازی‌ها';
       resultDate=currentDate;
       if(firstVisit)startPresentation(token);
       for(const league of keys)leagueStates.set(league,'pending');
@@ -479,6 +473,16 @@
       displayPage();commitHistory('افزودن '+fa(picks.length)+' بازی از برنامه مسابقات');
       dialog.close();message(fa(picks.length)+' بازی اضافه شد؛ سایر صفحات حفظ شدند.');
     }
+    // Back/forward cache restores the old document rather than running its script again.
+    // Count that as a new visit, without clearing the matches cache or existing selection.
+    window.addEventListener('pageshow',event=>{
+      if(!event.persisted)return;
+      resetPresentationVisits();
+      if(!dialog.open)return;
+      const today=iranDay(new Date());
+      if(today!==dateBase){renderDates(today);void fetchFixtures(allLeagues,false);return;}
+      if(firstPresentation(chosenDate,today)){stopPresentation();startPresentation(generation);}
+    });
     opener.addEventListener('click',open);
     document.getElementById('smartFixtureClose').addEventListener('click',()=>dialog.close());
     dialog.addEventListener('close',()=>{if(!dialog.open)invalidate();});
