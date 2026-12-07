@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.4 — seven leagues, three-day date cards, daily prepared fixtures and progressive fallback. */
+/* WoSoCenter smart fixture import v3.5 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -190,7 +190,7 @@
   function install(){
     const opener=document.getElementById('smartFixtureOpen'),dialog=document.getElementById('smartFixtureDialog');
     if(!opener||!dialog||typeof project==='undefined'||typeof displayPage!=='function')return;
-    const dates=document.getElementById('smartFixtureDate');
+    const dates=document.getElementById('smartFixtureDate'),leagueGrid=document.getElementById('smartFixtureLeagues');
     const status=document.getElementById('smartFixtureStatus'),results=document.getElementById('smartFixtureResults');
     const loading=document.getElementById('smartFixtureLoading'),progress=document.getElementById('smartFixtureProgress');
     const progressText=document.getElementById('smartFixtureProgressText'),retry=document.getElementById('smartFixtureRetry');
@@ -200,7 +200,7 @@
     let rows=[],resultDate='',chosenDate='',dateBase='',generation=0,controller=null,busy=false,failed=[];
     const preloadDay=iranDay(new Date());
     let preloading=null;
-    const cardViews=new Map();
+    const cardViews=new Map(),leagueViews=new Map(),leagueStates=new Map();
     const say=(value,error=false)=>{status.textContent=value;status.dataset.error=String(error);};
     const selected=()=>rows.filter(r=>r.selected);
     const eligible=r=>Boolean(r.left&&r.right&&r.left!==r.right&&r.time);
@@ -217,6 +217,34 @@
       if(!asset?.image){parent.textContent=fallback;return;}
       const img=el('img');img.src=asset.image;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;
       img.addEventListener('error',()=>{parent.textContent=fallback;},{once:true});parent.append(img);
+    }
+    // Counters describe the selected date, not selected matches. Pending/errors are never shown as zero.
+    function renderLeagueCounts(){
+      if(!leagueGrid)return;
+      if(!leagueViews.size){
+        for(const league of allLeagues){
+          const [name,flagId]=LEAGUES[league];
+          const card=el('div','smart-league-count'),logo=el('span','smart-league-symbol'),count=el('span','smart-league-number');
+          card.setAttribute('role','img');
+          logo.setAttribute('aria-hidden','true');count.setAttribute('aria-hidden','true');
+          imageBadge(logo,flags.find(f=>f.id===flagId),'⚽');
+          card.append(logo,count);leagueGrid.append(card);
+          leagueViews.set(league,{card,count,name});
+        }
+      }
+      const totals=new Map(allLeagues.map(league=>[league,0]));
+      for(const row of rows)totals.set(row.league,(totals.get(row.league)||0)+1);
+      for(const [league,view] of leagueViews){
+        const state=leagueStates.get(league)||'pending',total=totals.get(league)||0;
+        const {card,count,name}=view;
+        const label=state==='ready'?fa(total)+' بازی':state==='partial'?fa(total)+' بازی (دریافت ناقص)':state==='error'?'دریافت ناموفق':'در حال بررسی';
+        card.dataset.state=state;
+        card.dataset.empty=String(state==='ready'&&total===0);
+        const description=name+' · '+label;
+        card.title=description;card.setAttribute('aria-label',description);
+        const value=state==='ready'?fa(total):state==='partial'?(total?fa(total)+'+':'!'):state==='error'?'!':'…';
+        if(count.textContent!==value)count.textContent=value;
+      }
     }
     function teamView(id,upstream){
       const team=teams.find(t=>t.id===id);
@@ -264,6 +292,7 @@
       return item;
     }
     function renderRows(){
+      renderLeagueCounts();
       const scroll=results.scrollTop,live=new Set(rows);
       for(const row of cardViews.keys())if(!live.has(row))cardViews.delete(row);
       const nodes=rows.map((row,index)=>{const view=cardViews.get(row);if(!view)return renderCard(row,index);view.number.textContent='مسابقه '+fa(index+1);return view.node;});
@@ -283,7 +312,7 @@
     function invalidate(clear=true){
       generation++;controller?.abort();controller=null;
       busy=false;loading.hidden=true;results.hidden=false;retry.hidden=true;
-      if(clear){rows=[];resultDate='';failed=[];cardViews.clear();results.replaceChildren();}
+      if(clear){rows=[];resultDate='';failed=[];leagueStates.clear();cardViews.clear();results.replaceChildren();}
       updateSummary();say('');
     }
     function syncDates(){
@@ -318,6 +347,8 @@
       invalidate(!preserve);
       const token=generation,currentDate=chosenDate,requestDay=iranDay(new Date());
       resultDate=currentDate;
+      for(const league of keys)leagueStates.set(league,'pending');
+      renderLeagueCounts();
       if(preloading&&currentDate===preloadDay&&keys.some(league=>cached(currentDate,league)===null)){
         setBusy(true);say('در حال خواندن برنامه آماده…');progress.max=allLeagues.length;progress.value=0;progressText.textContent='بررسی حافظه روزانه';
         await preloading;
@@ -337,7 +368,7 @@
       }
       for(const league of keys){
         const hit=cached(currentDate,league);
-        if(hit!==null)mergeMatches(league,hit);else missing.push(league);
+        if(hit!==null){mergeMatches(league,hit);leagueStates.set(league,'ready');}else missing.push(league);
       }
       const cacheCount=keys.length-missing.length;
       const reasonFor=code=>code==='RATE_OR_QUOTA_LIMIT'?'سقف API':code==='UPSTREAM_TIMEOUT'||code==='AbortError'?'اتمام زمان':'خطای دریافت';
@@ -358,9 +389,11 @@
             if(!data.partial)remember(currentDate,league,data.matches,requestDay,data.prepared?data.updatedAt:undefined);
             if(token!==generation)return;
             mergeMatches(league,data.matches,Boolean(data.partial));
+            leagueStates.set(league,data.partial?'partial':'ready');
             if(data.partial)errors.push({league,reason:'دریافت ناقص · '+reasonFor(data.errorCode)});
           }catch(e){
             if(token!==generation)return;
+            leagueStates.set(league,'error');
             errors.push({league,reason:reasonFor(e?.name==='AbortError'?'AbortError':e?.message)});
           }finally{
             clearTimeout(timer);mainSignal.removeEventListener('abort',abort);
