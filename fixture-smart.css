@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixtures v3.7 — compact league counters, three-day date cards, warm accent and instant selection. */
+/* WoSoCenter smart fixtures v3.8 — compact league counters, three-day date cards, warm accent and instant selection. */
 #smartFixtureOpen.smart-gold-btn{
   width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;
   min-height:46px;position:relative;overflow:hidden;padding:10px 12px;border:1px solid #efae4c;border-radius:12px;
@@ -82,8 +82,6 @@
 #smartFixtureDialog .smart-loading{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:11px}
 #smartFixtureDialog .smart-loading strong{font-size:14px;color:var(--text)}
 #smartFixtureDialog .smart-loading span{font-size:11px;color:var(--muted)}
-#smartFixtureDialog .smart-spinner{width:43px;height:43px;border:3px solid var(--edge);border-top-color:var(--smart-gold);border-inline-end-color:var(--smart-gold);border-radius:50%;animation:smart-spin .85s linear infinite}
-@keyframes smart-spin{to{transform:rotate(360deg)}}
 #smartFixtureDialog .smart-progress{width:min(190px,65%);height:5px;border:0;border-radius:8px;overflow:hidden;appearance:none;color:var(--smart-gold);background:var(--edge);accent-color:var(--smart-gold)}
 #smartFixtureDialog .smart-progress::-webkit-progress-bar{background:var(--edge);border-radius:8px}
 #smartFixtureDialog .smart-progress::-webkit-progress-value{background:var(--smart-gold);border-radius:8px;transition:width .25s ease}
@@ -142,14 +140,12 @@
  #smartFixtureDialog .smart-time{font-size:10px}
 }
 @media(max-width:360px){#smartFixtureDialog .smart-team-logo{width:30px;height:30px}#smartFixtureDialog .smart-zone{font-size:9px}#smartFixtureDialog .smart-card-meta{gap:2px}}
-@media(prefers-reduced-motion:reduce){#smartFixtureOpen.smart-gold-btn,#smartFixtureDialog .smart-result{transition:none}#smartFixtureDialog .smart-spinner{animation:none}}
 
 /* A compact live progress strip leaves the match list interactive. */
-#smartFixtureDialog .smart-loading[data-compact=true]{flex:none;min-height:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px 8px;align-items:center;text-align:start;padding:7px 12px;border-bottom:1px solid var(--edge)}
-#smartFixtureDialog .smart-loading[data-compact=true] .smart-spinner{width:15px;height:15px;border-width:2px;grid-row:1/3}
+#smartFixtureDialog .smart-loading[data-compact=true]{flex:none;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;text-align:start;padding:7px 12px;border-bottom:1px solid var(--edge)}
 #smartFixtureDialog .smart-loading[data-compact=true] strong{font-size:11px}
 #smartFixtureDialog .smart-loading[data-compact=true] span{font-size:10px;justify-self:end}
-#smartFixtureDialog .smart-loading[data-compact=true] .smart-progress{grid-column:2/4;width:100%;height:3px}
+#smartFixtureDialog .smart-loading[data-compact=true] .smart-progress{grid-column:1/3;width:100%;height:3px}
 
 /* Destructive actions stay in the local editor, not in the online fixtures dialog. */
 #fixtureClearGames{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.35;white-space:nowrap;min-width:0}
@@ -163,7 +159,21 @@
   #fixtureClearGames{font-size:11px}
 }
 
-/* Brief cached-list presentation: no network or artificial progress percentage. */
-#smartFixtureDialog .smart-loading[data-presentation=true]{gap:12px}
-#smartFixtureDialog .smart-loading[data-presentation=true] .smart-spinner{width:38px;height:38px;border-width:2.5px}
-#smartFixtureDialog .smart-loading[data-presentation=true] .smart-progress{display:none}
+/* The one-second reveal is independent of actual API/Worker requests. */
+#smartFixtureDialog[data-presenting=true] .smart-loading,
+#smartFixtureDialog[data-presenting=true] .smart-results{visibility:hidden}
+#smartFixtureDialog[data-presenting=true] .smart-status-row{display:none!important}
+#smartFixtureDialog .smart-presentation{
+  position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:13px;padding:20px;text-align:center;background:var(--panel);color:var(--text)
+}
+#smartFixtureDialog .smart-presentation strong{font-size:14px;font-weight:800;line-height:1.6}
+#smartFixtureDialog .smart-presentation-percent{color:var(--smart-gold);font-size:25px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+#smartFixtureDialog .smart-presentation-bar{
+  appearance:none;-webkit-appearance:none;width:min(240px,76%);height:8px;
+  overflow:hidden;border:0;border-radius:20px;background:var(--edge);accent-color:var(--smart-gold);direction:ltr
+}
+#smartFixtureDialog .smart-presentation-bar::-webkit-progress-bar{background:var(--edge);border-radius:20px}
+#smartFixtureDialog .smart-presentation-bar::-webkit-progress-value{background:linear-gradient(90deg,#c98924,#f3bd56,#ffe1a0);border-radius:20px}
+#smartFixtureDialog .smart-presentation-bar::-moz-progress-bar{background:linear-gradient(90deg,#c98924,#f3bd56,#ffe1a0);border-radius:20px}
+@media(prefers-reduced-motion:reduce){#smartFixtureOpen.smart-gold-btn,#smartFixtureDialog .smart-result{transition:none}}

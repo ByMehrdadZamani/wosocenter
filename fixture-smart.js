@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.7 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
+/* WoSoCenter smart fixture import v3.8 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -132,7 +132,7 @@
   let dayCache={day:'',entries:{},prepared:{}};
   const PREPARED_TTL=26*60*60*1000;
   // Presentation is local to this browser, and never affects request or fixture cache policy.
-  const VISIT_KEY='woso-smart-fixtures-seen-v1',PRESENTATION_MS=650;
+  const VISIT_KEY='woso-smart-fixtures-seen-v2',PRESENTATION_MS=1000;
   let presentationVisits={day:'',dates:[]};
   function firstPresentation(date,requestDay){
     if(presentationVisits.day!==requestDay){
@@ -211,12 +211,13 @@
     const status=document.getElementById('smartFixtureStatus'),results=document.getElementById('smartFixtureResults');
     const loading=document.getElementById('smartFixtureLoading'),progress=document.getElementById('smartFixtureProgress'),loadingTitle=document.getElementById('smartFixtureLoadingTitle');
     const progressText=document.getElementById('smartFixtureProgressText'),retry=document.getElementById('smartFixtureRetry');
+    const presentation=document.getElementById('smartFixturePresentation'),presentationBar=document.getElementById('smartFixturePresentationBar'),presentationPercent=document.getElementById('smartFixturePresentationPercent');
     const applyButton=document.getElementById('smartFixtureApply'),summary=document.getElementById('smartFixtureSummary');
     const selectAll=document.getElementById('smartFixtureSelectAll');
     const allLeagues=Object.keys(LEAGUES);
     let rows=[],resultDate='',chosenDate='',dateBase='',generation=0,controller=null,busy=false,failed=[];
     const preloadDay=iranDay(new Date());
-    let preloading=null;
+    let preloading=null,presenting=false,presentationFrame=null;
     const cardViews=new Map(),leagueViews=new Map(),leagueStates=new Map();
     const statusRow=document.getElementById('smartFixtureStatusRow');
     const say=(value,error=false)=>{status.textContent=value;status.dataset.error=String(error);if(statusRow)statusRow.hidden=!error;};
@@ -229,8 +230,8 @@
       const picks=selected(),available=rows.filter(eligible),needed=additionalPages(picks.length);
       const destination=reusesEmptyPage()?'صفحه فعلی'+(needed?' + '+fa(needed)+' صفحه جدید':''):fa(needed)+' صفحه جدید';
       summary.textContent=picks.length?fa(picks.length)+' بازی انتخاب شد · '+destination:'۰ بازی انتخاب شده';
-      applyButton.disabled=!picks.length||project.pages.length+needed>40;
-      selectAll.disabled=!available.length;
+      applyButton.disabled=presenting||!picks.length||project.pages.length+needed>40;
+      selectAll.disabled=presenting||!available.length;
       selectAll.textContent=available.length&&available.every(r=>r.selected)?'لغو همه':'انتخاب همه';
       if(picks.length&&project.pages.length+needed>40)summary.textContent+=' · از سقف ۴۰ صفحه بیشتر است.';
     }
@@ -325,13 +326,37 @@
       }
       updateSummary();
     }
+    function stopPresentation(){
+      if(presentationFrame!==null)cancelAnimationFrame(presentationFrame);
+      presentationFrame=null;presenting=false;dialog.dataset.presenting='false';
+      if(presentation)presentation.hidden=true;
+    }
+    function startPresentation(token){
+      if(!presentation||!presentationBar||!presentationPercent)return;
+      presenting=true;dialog.dataset.presenting='true';presentation.hidden=false;
+      presentationBar.value=0;presentationPercent.textContent=fa(0)+'٪';updateSummary();
+      const started=performance.now();
+      function tick(now){
+        if(token!==generation||!presenting)return;
+        const percent=Math.max(0,Math.min(100,Math.floor((now-started)*100/PRESENTATION_MS)));
+        presentationBar.value=percent;
+        presentationPercent.textContent=fa(percent)+'٪';
+        if(percent<100){presentationFrame=requestAnimationFrame(tick);return;}
+        // Give the completed bar one paint before revealing the actual available data.
+        presentationFrame=requestAnimationFrame(()=>{
+          if(token!==generation)return;
+          stopPresentation();updateSummary();
+        });
+      }
+      presentationFrame=requestAnimationFrame(tick);
+    }
     function setBusy(value){
-      busy=value;loading.hidden=!value;loading.dataset.presentation='false';results.hidden=value&&!rows.length;loading.dataset.compact=String(value&&rows.length>0);retry.hidden=true;
+      busy=value;loading.hidden=!value;results.hidden=value&&!rows.length;loading.dataset.compact=String(value&&rows.length>0);retry.hidden=true;
       updateSummary();
     }
     function invalidate(clear=true){
-      generation++;controller?.abort();controller=null;
-      busy=false;loading.hidden=true;loading.dataset.presentation='false';results.hidden=false;retry.hidden=true;
+      generation++;stopPresentation();controller?.abort();controller=null;
+      busy=false;loading.hidden=true;results.hidden=false;retry.hidden=true;
       if(clear){rows=[];resultDate='';failed=[];leagueStates.clear();cardViews.clear();results.replaceChildren();}
       updateSummary();say('');
     }
@@ -366,9 +391,10 @@
     async function fetchFixtures(keys=allLeagues,preserve=false){
       invalidate(!preserve);
       const token=generation,currentDate=chosenDate,requestDay=iranDay(new Date());
-      const firstVisit=!preserve&&firstPresentation(currentDate,requestDay),startedAt=Date.now();
+      const firstVisit=!preserve&&firstPresentation(currentDate,requestDay);
       if(loadingTitle)loadingTitle.textContent='در حال دریافت لیست بازی‌ها';
       resultDate=currentDate;
+      if(firstVisit)startPresentation(token);
       for(const league of keys)leagueStates.set(league,'pending');
       renderLeagueCounts();
       if(preloading&&currentDate===preloadDay&&keys.some(league=>cached(currentDate,league)===null)){
@@ -393,18 +419,6 @@
         if(hit!==null){mergeMatches(league,hit);leagueStates.set(league,'ready');}else missing.push(league);
       }
       const cacheCount=keys.length-missing.length;
-      // Only an already-ready list needs a brief reveal; real downloads have their own progress.
-      const presentationRemaining=PRESENTATION_MS-(Date.now()-startedAt);
-      if(!missing.length&&firstVisit&&presentationRemaining>0){
-        setBusy(true);
-        loading.dataset.presentation='true';loading.dataset.compact='false';results.hidden=true;
-        selectAll.disabled=true;
-        if(loadingTitle)loadingTitle.textContent='در حال آماده‌سازی فهرست بازی‌ها';
-        progressText.textContent='نمایش برنامه ذخیره‌شده';
-        await new Promise(resolve=>setTimeout(resolve,presentationRemaining));
-        if(token!==generation)return;
-      }
-
       const reasonFor=code=>code==='RATE_OR_QUOTA_LIMIT'?'سقف API':code==='UPSTREAM_TIMEOUT'||code==='AbortError'?'اتمام زمان':'خطای دریافت';
       if(missing.length){
         controller=new AbortController();const mainSignal=controller.signal;
@@ -446,7 +460,7 @@
       }else{status.title='';retry.title='';say('');}
     }
     function createPages(){
-      const picks=selected();if(!picks.length||picks.some(r=>!eligible(r))||!resultDate)return;
+      const picks=selected();if(presenting||!picks.length||picks.some(r=>!eligible(r))||!resultDate)return;
       const reuse=reusesEmptyPage(),count=additionalPages(picks.length);if(project.pages.length+count>40){updateSummary();return;}
       const base=clone(state),style={...DEFAULT_MATCH,...(base.matches[0]||base.emptyMatchStyle||{})};
       const dateParts=dateLabel(resultDate);
