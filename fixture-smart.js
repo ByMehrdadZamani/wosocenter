@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.5 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
+/* WoSoCenter smart fixture import v3.6 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -201,13 +201,17 @@
     const preloadDay=iranDay(new Date());
     let preloading=null;
     const cardViews=new Map(),leagueViews=new Map(),leagueStates=new Map();
-    const say=(value,error=false)=>{status.textContent=value;status.dataset.error=String(error);};
+    const statusRow=document.getElementById('smartFixtureStatusRow');
+    const say=(value,error=false)=>{status.textContent=value;status.dataset.error=String(error);if(statusRow)statusRow.hidden=!error;};
     const selected=()=>rows.filter(r=>r.selected);
     const eligible=r=>Boolean(r.left&&r.right&&r.left!==r.right&&r.time);
     const clockIcon='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    function reusesEmptyPage(){return typeof state!=='undefined'&&Array.isArray(state.matches)&&state.matches.length===0;}
+    function additionalPages(count){return Math.max(0,Math.ceil(count/MAX_GAMES)-(reusesEmptyPage()?1:0));}
     function updateSummary(){
-      const picks=selected(),available=rows.filter(eligible),needed=Math.ceil(picks.length/MAX_GAMES);
-      summary.textContent=picks.length?fa(picks.length)+' بازی انتخاب شد · '+fa(needed)+' صفحه جدید':'۰ بازی انتخاب شده';
+      const picks=selected(),available=rows.filter(eligible),needed=additionalPages(picks.length);
+      const destination=reusesEmptyPage()?'صفحه فعلی'+(needed?' + '+fa(needed)+' صفحه جدید':''):fa(needed)+' صفحه جدید';
+      summary.textContent=picks.length?fa(picks.length)+' بازی انتخاب شد · '+destination:'۰ بازی انتخاب شده';
       applyButton.disabled=!picks.length||project.pages.length+needed>40;
       selectAll.disabled=!available.length;
       selectAll.textContent=available.length&&available.every(r=>r.selected)?'لغو همه':'انتخاب همه';
@@ -253,8 +257,8 @@
       imageBadge(logo,team,'⚽');wrap.append(logo,name);return wrap;
     }
     function renderCard(row,index){
-      const item=el('article','smart-result'),button=el('button','smart-card-select'),check=el('span','smart-check');
-      button.type='button';check.setAttribute('aria-hidden','true');
+      const item=el('article','smart-result'),button=el('button','smart-card-select');
+      button.type='button';
       const meta=el('span','smart-card-meta'),number=el('span','smart-match-number','مسابقه '+fa(index+1));
       const league=el('span','smart-league-label'),leagueAsset=flags.find(f=>f.id===LEAGUES[row.league][1]);
       if(leagueAsset?.image){const img=el('img');img.src=leagueAsset.image;img.alt='';img.loading='lazy';league.append(img);}
@@ -262,7 +266,7 @@
       const time=el('span','smart-time'),timeText=el('bdi');time.innerHTML=clockIcon;time.append(timeText);
       meta.append(number,league,time);
       const pair=el('span','smart-teams');
-      button.append(check,meta,pair);
+      button.append(meta,pair);
       const available=eligible(row);
       const leftName=teams.find(t=>t.id===row.left)?.name||row.home?.name||'تیم اول';
       const rightName=teams.find(t=>t.id===row.right)?.name||row.away?.name||'تیم دوم';
@@ -275,7 +279,6 @@
         item.dataset.selected=String(row.selected);
         button.setAttribute('aria-pressed',String(row.selected));
         button.setAttribute('aria-label',(row.selected?'لغو انتخاب ':'انتخاب ')+description);
-        check.textContent=row.selected?'✓':'';
       }
       button.addEventListener('click',()=>{
         if(!available)return;
@@ -405,36 +408,31 @@
       }
       if(token!==generation)return;
       controller=null;failed=errors;setBusy(false);renderRows();
-      const incomplete=rows.filter(r=>!eligible(r)).length;
-      let msg=rows.length?fa(rows.length)+' مسابقه · برای انتخاب روی کارت بزنید':(errors.length?'لیست کامل دریافت نشد':'۰ مسابقه دریافت شد');
-      const prepared=allLeagues.map(league=>cacheForToday().prepared[currentDate+'|'+league]).filter(stamp=>stamp&&Number.isFinite(Date.parse(stamp))).sort();
-      if(prepared.length===allLeagues.length)msg+=' · برنامه آماده از '+timeLabel(prepared[0]);
-      else if(prepared.length)msg+=' · '+fa(prepared.length)+' لیگ از برنامه آماده';
-      if(!missing.length)msg+=' · بدون درخواست جدید';
-      else if(cacheCount&&!prepared.length)msg+=' · '+fa(cacheCount)+' لیگ از حافظه';
-      if(incomplete)msg+=' · '+fa(incomplete)+' غیرقابل افزودن';
-      if(errors.length){msg+=' · '+fa(errors.length)+' لیگ ناقص یا ناموفق';status.title=errors.map(e=>LEAGUES[e.league][0]+' ('+e.reason+')').join('، ');retry.hidden=false;retry.title=status.title;}
-      else {status.title='';retry.title='';}
-      say(msg,errors.length>0);
+      if(errors.length){
+        status.title=errors.map(e=>LEAGUES[e.league][0]+' ('+e.reason+')').join('، ');
+        retry.hidden=false;retry.title=status.title;
+        say(fa(errors.length)+' لیگ ناقص یا ناموفق',true);
+      }else{status.title='';retry.title='';say('');}
     }
     function createPages(){
       const picks=selected();if(!picks.length||picks.some(r=>!eligible(r))||!resultDate)return;
-      const count=Math.ceil(picks.length/MAX_GAMES);if(project.pages.length+count>40){updateSummary();return;}
-      const base=clone(state),style=base.matches[0]||DEFAULT_MATCH;
+      const reuse=reusesEmptyPage(),count=additionalPages(picks.length);if(project.pages.length+count>40){updateSummary();return;}
+      const base=clone(state),style={...DEFAULT_MATCH,...(base.matches[0]||base.emptyMatchStyle||{})};
       const dateParts=dateLabel(resultDate);
       const formatted=picks.map(r=>{
         const m={...style,flag:LEAGUES[r.league][1],league:LEAGUES[r.league][0],leftTeam:r.left,rightTeam:r.right,time:r.time,leftBgInitialized:true,rightBgInitialized:true};
         for(const [side,id] of [['left',r.left],['right',r.right]])if(!m[side+'BgLocked'])m[side+'Bg']=teamLogoPaletteColor(id,m[side+'Bg']);
         return cleanMatch(m);
       });
-      const newPages=[];
+      const newPages=[];let usedPage=null;
       for(let i=0;i<formatted.length;i+=MAX_GAMES){
         const data=cleanState({...clone(base),...dateParts,fixtureAutoDate:false,matches:formatted.slice(i,i+MAX_GAMES)});
+        if(reuse&&i===0){usedPage=project.pages.find(p=>p.id===project.activePageId);usedPage.data=data;continue;}
         newPages.push({id:nextPageId(),title:'هوشمند '+dateParts.monthDay+' · '+fa(newPages.length+1),data});
       }
-      project.pages.push(...newPages);project.activePageId=newPages[0].id;
-      displayPage();commitHistory('ساخت '+fa(newPages.length)+' صفحه از برنامه مسابقات');
-      dialog.close();message(fa(newPages.length)+' صفحه جدید ساخته شد؛ صفحات قبلی حفظ شدند.');
+      project.pages.push(...newPages);project.activePageId=(usedPage||newPages[0]).id;
+      displayPage();commitHistory('افزودن '+fa(picks.length)+' بازی از برنامه مسابقات');
+      dialog.close();message(fa(picks.length)+' بازی اضافه شد؛ سایر صفحات حفظ شدند.');
     }
     opener.addEventListener('click',open);
     document.getElementById('smartFixtureClose').addEventListener('click',()=>dialog.close());

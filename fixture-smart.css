@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixtures v3.5 — compact league counters, three-day date cards, warm accent and instant selection. */
+/* WoSoCenter smart fixtures v3.6 — compact league counters, three-day date cards, warm accent and instant selection. */
 #smartFixtureOpen.smart-gold-btn{
   width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;
   min-height:46px;position:relative;overflow:hidden;padding:10px 12px;border:1px solid #efae4c;border-radius:12px;
@@ -72,7 +72,7 @@
   #smartFixtureDialog .smart-league-symbol{width:16px;height:16px}
   #smartFixtureDialog .smart-league-number{font-size:11px}
 }
-#smartFixtureDialog .smart-status-row{min-height:24px;padding-bottom:2px}
+#smartFixtureDialog .smart-status-row{min-height:24px;padding:2px 0}
 #smartFixtureDialog .smart-status{font-size:11px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #smartFixtureDialog .smart-status[data-error=true]{color:var(--text)}
 #smartFixtureDialog .smart-retry,#smartFixtureDialog .smart-select-all{flex:none;background:transparent;border:0;color:var(--violet);font:inherit;font-size:11px;font-weight:750;cursor:pointer;padding:4px}
@@ -96,7 +96,7 @@
 }
 #smartFixtureDialog .smart-result[data-selected=true]{border-color:var(--smart-green);background:color-mix(in srgb,var(--smart-green) 14%,var(--panel2));box-shadow:inset 0 0 0 1px #27ad6937}
 #smartFixtureDialog .smart-card-select{
-  display:grid;grid-template-columns:23px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 6px;align-items:center;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:3px;align-items:center;
   flex:1;min-width:0;min-height:59px;background:transparent;border:0;border-radius:7px;color:var(--text);cursor:pointer;padding:4px 5px;text-align:right;font:inherit;transition:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
 @media(hover:hover) and (pointer:fine){
@@ -104,16 +104,14 @@
  #smartFixtureDialog .smart-result[data-selected=true] .smart-card-select:hover{background:color-mix(in srgb,var(--smart-green) 9%,transparent)}
 }
 #smartFixtureDialog .smart-card-select:focus-visible{outline:2px solid var(--violet);outline-offset:-1px}
-#smartFixtureDialog .smart-check{grid-column:1;grid-row:1/3;display:grid;place-items:center;justify-self:center;width:20px;height:20px;border:1.5px solid var(--muted);border-radius:50%;color:#fff;font-size:13px;font-weight:900;line-height:1}
-#smartFixtureDialog .smart-result[data-selected=true] .smart-check{background:var(--smart-green);border-color:var(--smart-green)}
-#smartFixtureDialog .smart-card-meta{grid-column:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;align-items:center;min-width:0;font-size:10px;color:var(--muted);line-height:1.5}
+#smartFixtureDialog .smart-card-meta{grid-column:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;align-items:center;min-width:0;font-size:10px;color:var(--muted);line-height:1.5}
 #smartFixtureDialog .smart-match-number{white-space:nowrap}
 #smartFixtureDialog .smart-league-label{justify-self:center;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
 #smartFixtureDialog .smart-league-label img{flex:none;width:15px;height:15px;object-fit:contain}
 #smartFixtureDialog .smart-league-label bdi{overflow:hidden;text-overflow:ellipsis;min-width:0}
 #smartFixtureDialog .smart-time{display:flex;align-items:center;justify-content:flex-end;gap:3px;white-space:nowrap;color:var(--text);font-size:11px;font-weight:800}
 #smartFixtureDialog .smart-time svg{width:13px;height:13px;flex:none;color:var(--muted)}
-#smartFixtureDialog .smart-teams{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:5px;direction:ltr;min-width:0}
+#smartFixtureDialog .smart-teams{grid-column:1;display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:5px;direction:ltr;min-width:0}
 #smartFixtureDialog .smart-team{display:flex;align-items:center;gap:5px;min-width:0;direction:rtl}
 #smartFixtureDialog .smart-team:first-child{direction:ltr}
 #smartFixtureDialog .smart-team-logo{width:38px;height:36px;border-radius:6px;background:color-mix(in srgb,var(--input) 78%,transparent);flex:none;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:17px}
@@ -121,7 +119,6 @@
 #smartFixtureDialog .smart-team-name{font-size:11px;font-weight:750;line-height:1.45;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #smartFixtureDialog .smart-vs{font-size:9px;color:var(--muted);text-align:center;direction:ltr}
 #smartFixtureDialog .smart-card-select:disabled{cursor:default;opacity:.72;background:transparent}
-#smartFixtureDialog .smart-result[data-incomplete=true] .smart-check{opacity:.35}
 #smartFixtureDialog .smart-unavailable{flex:0 0 100%;font-size:10px;line-height:1.55;color:var(--smart-gold);padding:2px 6px}
 #smartFixtureDialog .smart-footer{flex:none;padding:7px 13px 10px;border-top:1px solid var(--edge);background:var(--panel);display:grid;gap:6px}
 #smartFixtureDialog .smart-summary{font-size:11px;color:var(--text);line-height:1.6}
@@ -135,8 +132,7 @@
  #smartFixtureDialog .smart-title-row{margin-bottom:5px}
  #smartFixtureDialog .smart-results{padding:6px 7px;gap:6px}
  #smartFixtureDialog .smart-footer{padding:5px 9px 8px;gap:4px}
- #smartFixtureDialog .smart-card-select{grid-template-columns:20px minmax(0,1fr);gap:3px 4px;padding:3px}
- #smartFixtureDialog .smart-check{width:18px;height:18px;font-size:12px}
+ #smartFixtureDialog .smart-card-select{gap:3px;padding:4px 5px}
  #smartFixtureDialog .smart-card-meta{font-size:9px;gap:3px}
  #smartFixtureDialog .smart-league-label img{width:12px;height:12px}
  #smartFixtureDialog .smart-team-logo{width:34px;height:33px}
@@ -154,3 +150,18 @@
 #smartFixtureDialog .smart-loading[data-compact=true] strong{font-size:11px}
 #smartFixtureDialog .smart-loading[data-compact=true] span{font-size:10px;justify-self:end}
 #smartFixtureDialog .smart-loading[data-compact=true] .smart-progress{grid-column:2/4;width:100%;height:3px}
+
+/* Destructive actions stay in the local editor, not in the online fixtures dialog. */
+#fixtureClearGames{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.35;white-space:nowrap;min-width:0}
+#fixtureClearGames svg{flex:none}
+#fixtureClearGames:disabled{opacity:.42}
+#fixtureClearDialog{width:min(360px,calc(100vw - 24px))}
+#fixtureClearDialog .fixture-clear-options{display:grid;gap:8px}
+#fixtureClearDialog .hint{margin-top:12px}
+#gamesList .fixture-editor-empty{padding:18px 10px;text-align:center;border:1px dashed var(--edge);border-radius:11px;color:var(--muted);font-size:12px;line-height:1.8}
+@media(max-width:440px){
+  #gamesTab > .subheading > .fixture-match-actions{flex:1;justify-content:flex-end;min-width:0;flex-wrap:wrap}
+  #gamesTab > .subheading > .fixture-match-count{flex:0 1 auto}
+  #gamesTab:not(.hidden) > .subheading{flex-wrap:wrap}
+  #fixtureClearGames{font-size:11px}
+}

@@ -62,7 +62,29 @@ function cleanMatch(item){const m={...DEFAULT_MATCH,...(item&&typeof item==='obj
  // Null means a v3.3 saved project: resolve using brand colors after the catalog loads.
  m[lock]=typeof item?.[lock]==='boolean'?item[lock]:null;
  }return m;}
-function cleanState(item){const s={...DEFAULTS,...(item&&typeof item==='object'?item:{})};for(const k of ['dayColor','dateColor','dateLineColor','titlePurple','titleWhite','brandLogoColor','footerColor','telegramColor','background','patternColor','frameColor','cardColor'])s[k]=safeHex(s[k],DEFAULTS[k]);for(const k of ['dayFont','dateFont','footerFont','globalFont'])s[k]=validFont(s[k]);for(const k of ['weekDay','monthDay','footerText','patternId','paletteId'])s[k]=String(s[k]??DEFAULTS[k]).slice(0,80);s.patternTintEnabled=typeof s.patternTintEnabled==='boolean'?s.patternTintEnabled:true;s.matches=Array.isArray(s.matches)?s.matches.slice(0,MAX_GAMES).map(cleanMatch):[{...DEFAULT_MATCH}];if(!s.matches.length)s.matches=[{...DEFAULT_MATCH}];return s;}
+// Preserve match formatting independently of team, league or kickoff data when a page is emptied.
+function clearedMatchStyle(item){
+ const m=cleanMatch(item);
+ const style={};
+ for(const k of ['leftBg','rightBg','leftBgLocked','rightBgLocked','leagueColor','timeColor','clockColor','leagueFont','timeFont'])style[k]=m[k];
+ return style;
+}
+function matchStyleForPage(data){
+ return data.matches[0]||data.emptyMatchStyle||{...DEFAULT_MATCH,leagueFont:data.globalFont||DEFAULT_MATCH.leagueFont,timeFont:data.globalFont||DEFAULT_MATCH.timeFont};
+}
+function clearConductorGames(all=false){
+ const targets=all?project.pages:[activePage()];
+ let deleted=0;
+ for(const pg of targets){
+  if(!pg.data.matches.length)continue;
+  deleted+=pg.data.matches.length;pg.data.emptyMatchStyle=clearedMatchStyle(pg.data.matches[0]);pg.data.matches=[];
+ }
+ if(!deleted)return false;
+ displayPage();commitHistory(all?'پاکسازی بازی‌های همه صفحات':'پاکسازی بازی‌های صفحه فعلی');
+ message(deleted.toLocaleString('fa-IR')+' بازی حذف شد؛ طرح و صفحات حفظ شدند.');
+ return true;
+}
+function cleanState(item){const s={...DEFAULTS,...(item&&typeof item==='object'?item:{})};for(const k of ['dayColor','dateColor','dateLineColor','titlePurple','titleWhite','brandLogoColor','footerColor','telegramColor','background','patternColor','frameColor','cardColor'])s[k]=safeHex(s[k],DEFAULTS[k]);for(const k of ['dayFont','dateFont','footerFont','globalFont'])s[k]=validFont(s[k]);for(const k of ['weekDay','monthDay','footerText','patternId','paletteId'])s[k]=String(s[k]??DEFAULTS[k]).slice(0,80);s.patternTintEnabled=typeof s.patternTintEnabled==='boolean'?s.patternTintEnabled:true;s.matches=Array.isArray(s.matches)?s.matches.slice(0,MAX_GAMES).map(cleanMatch):[{...DEFAULT_MATCH}];if(s.emptyMatchStyle)s.emptyMatchStyle=clearedMatchStyle(s.emptyMatchStyle);return s;}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=v=>JSON.parse(JSON.stringify(v));
 function safeLoad(key){try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}}
@@ -148,7 +170,7 @@ function addPage(fromId,duplicate=false){
  const source=project.pages.find(pg=>pg.id===fromId)||activePage();
  const copy=clone(source.data);
  if(!duplicate){
-  const style=source.data.matches[0]||DEFAULT_MATCH;
+  const style=matchStyleForPage(source.data);
   copy.matches=[{...DEFAULT_MATCH,leagueColor:style.leagueColor,timeColor:style.timeColor,clockColor:style.clockColor,leagueFont:style.leagueFont,timeFont:style.timeFont,leftBg:style.leftBg,rightBg:style.rightBg,leftBgInitialized:true,rightBgInitialized:true,leftBgLocked:style.leftBgLocked,rightBgLocked:style.rightBgLocked}];
  }
  const pg={id:nextPageId(),title:`صفحه ${project.pages.length+1}`,data:cleanState(copy)};
@@ -247,7 +269,7 @@ function gameMarkup(m,i){const title=`${findTeam(m.leftTeam)?.name||'تیم او
   </div></details></article>`;}
 function refreshColors(){document.querySelectorAll('[data-global-color]').forEach(b=>paintColorButton(b,state[b.dataset.globalColor]));document.querySelectorAll('.game-editor').forEach(article=>{const m=state.matches[Number(article.dataset.index)];if(m)article.querySelectorAll('[data-game-color]').forEach(b=>paintColorButton(b,m[b.dataset.gameColor]));});}
 function paintColorButton(b,hex){if(!b||!hex)return;b.innerHTML=`<span class="color-chip" style="background:${esc(hex)}"></span><span class="hex-caption" dir="ltr">${esc(hex.toUpperCase())}</span><span class="color-chevron">⌄</span>`;}
-function refreshGames(){const wasOpen=[...document.querySelectorAll('.game-editor')].map(e=>e.querySelector('.details')?.open);$('gamesList').innerHTML=state.matches.map(gameMarkup).join('');[...document.querySelectorAll('.game-editor')].forEach((e,i)=>{if(wasOpen[i])e.querySelector('.details').open=true;});$('gameCount').textContent=`${state.matches.length} از ${MAX_GAMES} مسابقه`;$('addGameBtn').disabled=state.matches.length>=MAX_GAMES;$('addGameBtn').textContent=state.matches.length>=MAX_GAMES?'ظرفیت کامل است':'＋ افزودن بازی';refreshColors();}
+function refreshGames(){const wasOpen=[...document.querySelectorAll('.game-editor')].map(e=>e.querySelector('.details')?.open);$('gamesList').innerHTML=state.matches.length?state.matches.map(gameMarkup).join(''):'<div class="fixture-editor-empty">هنوز بازی‌ای در این صفحه نیست.<br>از «افزودن بازی» یا دریافت برنامه آنلاین استفاده کنید.</div>';if($('fixtureClearGames'))$('fixtureClearGames').disabled=!project.pages.some(pg=>pg.data.matches.length);[...document.querySelectorAll('.game-editor')].forEach((e,i)=>{if(wasOpen[i])e.querySelector('.details').open=true;});$('gameCount').textContent=`${state.matches.length} از ${MAX_GAMES} مسابقه`;$('addGameBtn').disabled=state.matches.length>=MAX_GAMES;$('addGameBtn').textContent=state.matches.length>=MAX_GAMES?'ظرفیت کامل است':'＋ افزودن بازی';refreshColors();}
 function syncGlobals(){
  for(const key of ['weekDay','monthDay','footerText'])if($(key))$(key).value=state[key];
  for(const key of ['dayFont','dateFont','footerFont','globalFont']){
@@ -287,7 +309,7 @@ function teamLogoPaletteColor(teamId,fallback){return safeHex(findTeam(teamId)?.
 function teamLogoColorsActive(){return state.matches.length>0&&state.matches.every(m=>m.leftBg===teamLogoPaletteColor(m.leftTeam,m.leftBg)&&m.rightBg===teamLogoPaletteColor(m.rightTeam,m.rightBg));}
 function selectTeamLogoPalette(){
  // This special option is an overlay: leave the chosen pattern and every other palette color untouched.
- for(const match of state.matches){
+ for(const match of (state.matches.length?state.matches:[state.emptyMatchStyle||=clearedMatchStyle(matchStyleForPage(state))])){
   match.leftBg=teamLogoPaletteColor(match.leftTeam,match.leftBg);
   match.rightBg=teamLogoPaletteColor(match.rightTeam,match.rightBg);
   match.leftBgInitialized=true;match.rightBgInitialized=true;
@@ -299,7 +321,7 @@ function refreshPalettes(){const recommended=findPattern(state.patternId)?.sugge
  const active=teamLogoColorsActive();
  const logoPalette=`<button type="button" data-team-logo-palette="1" class="palette-option team-logo-palette ${active?'selected':''}" aria-label="رنگ لوگو تیم" aria-pressed="${active}"><span class="palette-dots"><i style="background:${left}"></i><i style="background:${right}"></i></span><strong>رنگ لوگو تیم</strong><small>فقط رنگ قاب لوگوی تیم‌ها</small>${active?'<b>✓</b>':''}</button>`;
  $('paletteList').innerHTML=logoPalette+options.map(p=>`<button type="button" data-palette="${p.id}" class="palette-option ${state.paletteId===p.id?'selected':''} ${p.recommended?'palette-recommended':''}"><span class="palette-dots">${p.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${esc(p.name)}</span>${p.recommended?'<em class="palette-tag">پالت پیشنهادی این پترن</em>':''}${state.paletteId===p.id?'<b>✓</b>':''}</button>`).join('');}
-function selectPalette(id){const p=findPattern(state.patternId);const suggested=p?.suggestedPalette?{...p.suggestedPalette,id:'suggested-'+p.id}:null;const palette=(suggested?.id===id?suggested:null)||PALETTES.find(x=>x.id===id);if(!palette)return;Object.assign(state,palette.settings);state.matches.forEach(m=>{Object.assign(m,palette.match);m.leftBgInitialized=true;m.rightBgInitialized=true;m.leftBgLocked=true;m.rightBgLocked=true;});state.paletteId=id;syncGlobals();refreshGames();refreshPalettes();commitHistory(`ترکیب رنگی «${palette.name}»`);}
+function selectPalette(id){const p=findPattern(state.patternId);const suggested=p?.suggestedPalette?{...p.suggestedPalette,id:'suggested-'+p.id}:null;const palette=(suggested?.id===id?suggested:null)||PALETTES.find(x=>x.id===id);if(!palette)return;Object.assign(state,palette.settings);(state.matches.length?state.matches:[state.emptyMatchStyle||=clearedMatchStyle(matchStyleForPage(state))]).forEach(m=>{Object.assign(m,palette.match);m.leftBgInitialized=true;m.rightBgInitialized=true;m.leftBgLocked=true;m.rightBgLocked=true;});state.paletteId=id;syncGlobals();refreshGames();refreshPalettes();commitHistory(`ترکیب رنگی «${palette.name}»`);}
 function setTheme(isLight){document.documentElement.dataset.theme=isLight?'light':'dark';$('themeToggle').textContent=isLight?'☾':'☀';$('themeToggle').title=isLight?'حالت تاریک':'حالت روشن';try{localStorage.setItem('wosocenter-ui-theme',isLight?'light':'dark');}catch{}}
 function openAsset(kind,index){pickContext={kind,index};const group=kind==='flag'?flags:kind==='patternId'?patterns:teams;$('assetDialogTitle').textContent=kind==='flag'?'انتخاب پرچم یا لوگوی لیگ':kind==='patternId'?'انتخاب پترن پس‌زمینه':'انتخاب تیم و لوگو';$('assetSearch').value='';renderAssetResults(group,'');$('assetDialog').showModal();
   // Do not auto-focus the input: on phones the keyboard must stay closed until a deliberate tap.
@@ -510,8 +532,16 @@ function attachEvents(){
  });
   $('historyList').addEventListener('click',e=>{const b=e.target.closest('[data-revision]');if(b)restoreHistory(Number(b.dataset.revision));});
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}else if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}});
-  $('addGameBtn').addEventListener('click',()=>{if(state.matches.length>=MAX_GAMES)return;const last=state.matches.at(-1);state.matches.push({...last,league:'',time:'',leftTeam:'',rightTeam:'',leftBgInitialized:false,rightBgInitialized:false,leftBgLocked:state.paletteId!==''&&state.paletteId!=='classic',rightBgLocked:state.paletteId!==''&&state.paletteId!=='classic'});refreshGames();commitHistory(`افزودن بازی ${state.matches.length}`);});
-  $('gamesList').addEventListener('click',e=>{const rm=e.target.closest('[data-remove]');if(rm){if(state.matches.length<=1){message('حداقل یک بازی باید باقی بماند.','warning');return;}const i=Number(rm.dataset.remove);state.matches.splice(i,1);refreshGames();commitHistory(`حذف بازی ${i+1}`);return;}const pick=e.target.closest('[data-pick]');if(pick){const art=pick.closest('.game-editor');openAsset(pick.dataset.pick,Number(art.dataset.index));return;}const color=e.target.closest('[data-game-color]');if(color){const art=color.closest('.game-editor');openColor('game',color.dataset.gameColor,Number(art.dataset.index));return;}const font=e.target.closest('[data-game-font]');if(font){const art=font.closest('.game-editor');openFont('game',font.dataset.gameFont,Number(art.dataset.index));}});
+  $('fixtureClearGames')?.addEventListener('click',()=>{
+    const current=$('fixtureClearCurrent'),all=$('fixtureClearAll');
+    current.disabled=!state.matches.length;all.disabled=!project.pages.some(pg=>pg.data.matches.length);
+    all.hidden=project.pages.length<=1;
+    $('fixtureClearDialog').showModal();
+  });
+  $('fixtureClearCurrent')?.addEventListener('click',()=>{$('fixtureClearDialog').close();clearConductorGames(false);});
+  $('fixtureClearAll')?.addEventListener('click',()=>{$('fixtureClearDialog').close();clearConductorGames(true);});
+  $('addGameBtn').addEventListener('click',()=>{if(state.matches.length>=MAX_GAMES)return;const last=state.matches.at(-1)||matchStyleForPage(state);state.matches.push({...DEFAULT_MATCH,...last,league:'',time:'',leftTeam:'',rightTeam:'',leftBgInitialized:false,rightBgInitialized:false,leftBgLocked:state.paletteId!==''&&state.paletteId!=='classic',rightBgLocked:state.paletteId!==''&&state.paletteId!=='classic'});refreshGames();commitHistory(`افزودن بازی ${state.matches.length}`);});
+  $('gamesList').addEventListener('click',e=>{const rm=e.target.closest('[data-remove]');if(rm){const i=Number(rm.dataset.remove);if(!state.matches[i])return;if(state.matches.length===1){clearConductorGames(false);return;}state.matches.splice(i,1);refreshGames();commitHistory(`حذف بازی ${i+1}`);return;}const pick=e.target.closest('[data-pick]');if(pick){const art=pick.closest('.game-editor');openAsset(pick.dataset.pick,Number(art.dataset.index));return;}const color=e.target.closest('[data-game-color]');if(color){const art=color.closest('.game-editor');openColor('game',color.dataset.gameColor,Number(art.dataset.index));return;}const font=e.target.closest('[data-game-font]');if(font){const art=font.closest('.game-editor');openFont('game',font.dataset.gameFont,Number(art.dataset.index));}});
   $('gamesList').addEventListener('input',handleGameField);$('gamesList').addEventListener('change',handleGameField);
   for(const key of ['weekDay','monthDay','footerText']){
     const el=$(key);el.addEventListener('input',e=>{if(state[key]===e.target.value)return;state[key]=e.target.value;commitHistory(`ویرایش ${key==='weekDay'?'روز هفته':key==='monthDay'?'تاریخ':'آیدی کانال'}`);});
@@ -525,7 +555,7 @@ function attachEvents(){
   $('patternPick').addEventListener('click',()=>openAsset('patternId',null));
   $('patternTintToggle').addEventListener('change',e=>{state.patternTintEnabled=e.target.checked;syncPattern();commitHistory(state.patternTintEnabled?'فعال‌سازی تغییر رنگ پترن':'بازگشت به رنگ اصلی پترن');});
   $('paletteList').addEventListener('click',e=>{if(e.target.closest('[data-team-logo-palette]')){selectTeamLogoPalette();return;}const b=e.target.closest('[data-palette]');if(b)selectPalette(b.dataset.palette);});
-  $('applyAllFonts').addEventListener('click',()=>{state.dayFont=state.dateFont=state.footerFont=state.globalFont;state.matches.forEach(m=>{m.leagueFont=state.globalFont;m.timeFont=state.globalFont;});syncGlobals();refreshGames();commitHistory('اعمال گروهی فونت');ensureFonts().then(queueRender);message('فونت جدید روی متن‌های قابل ویرایش اعمال شد.');});
+  $('applyAllFonts').addEventListener('click',()=>{state.dayFont=state.dateFont=state.footerFont=state.globalFont;(state.matches.length?state.matches:[state.emptyMatchStyle||=clearedMatchStyle(matchStyleForPage(state))]).forEach(m=>{m.leagueFont=state.globalFont;m.timeFont=state.globalFont;});syncGlobals();refreshGames();commitHistory('اعمال گروهی فونت');ensureFonts().then(queueRender);message('فونت جدید روی متن‌های قابل ویرایش اعمال شد.');});
   $('resetBtn').addEventListener('click',()=>{if(!confirm('تمام تنظیمات تصویر به حالت اولیه برگردند؟'))return;activePage().data=cleanState(null);displayPage();commitHistory('بازگردانی طرح اولیه');});
   $('exportProject').addEventListener('click',downloadJSON);$('importProjectBtn').addEventListener('click',()=>$('projectFile').click());
   $('projectFile').addEventListener('change',async e=>{try{const f=e.target.files?.[0];if(!f)return;if(f.size>1000000)throw Error('size');project=normalizeProject(JSON.parse(await f.text()));displayPage();await preloadCurrentImages();await ensureFonts();commitHistory('بازیابی فایل تنظیمات');message('تنظیمات بازیابی شد.');}catch(err){console.error(err);message('فایل JSON معتبر نیست.','error');}finally{e.target.value='';}});
