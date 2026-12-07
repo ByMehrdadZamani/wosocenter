@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.6 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
+/* WoSoCenter smart fixture import v3.7 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -131,6 +131,23 @@
   const CACHE_KEY='woso-smart-fixtures-cache-v3';
   let dayCache={day:'',entries:{},prepared:{}};
   const PREPARED_TTL=26*60*60*1000;
+  // Presentation is local to this browser, and never affects request or fixture cache policy.
+  const VISIT_KEY='woso-smart-fixtures-seen-v1',PRESENTATION_MS=650;
+  let presentationVisits={day:'',dates:[]};
+  function firstPresentation(date,requestDay){
+    if(presentationVisits.day!==requestDay){
+      presentationVisits={day:requestDay,dates:[]};
+      try{
+        const saved=JSON.parse(localStorage.getItem(VISIT_KEY)||'null');
+        if(saved?.day===requestDay&&Array.isArray(saved.dates))presentationVisits.dates=saved.dates.filter(v=>typeof v==='string').slice(0,3);
+      }catch(_){}
+    }
+    if(presentationVisits.dates.includes(date))return false;
+    presentationVisits.dates.push(date);
+    try{localStorage.setItem(VISIT_KEY,JSON.stringify(presentationVisits));}catch(_){}
+    return true;
+  }
+
   function validMatches(matches,league){
     return Array.isArray(matches)&&matches.every(m=>m&&typeof m.id==='string'&&m.league===league&&
       m.homeTeam&&typeof m.homeTeam==='object'&&m.awayTeam&&typeof m.awayTeam==='object');
@@ -192,7 +209,7 @@
     if(!opener||!dialog||typeof project==='undefined'||typeof displayPage!=='function')return;
     const dates=document.getElementById('smartFixtureDate'),leagueGrid=document.getElementById('smartFixtureLeagues');
     const status=document.getElementById('smartFixtureStatus'),results=document.getElementById('smartFixtureResults');
-    const loading=document.getElementById('smartFixtureLoading'),progress=document.getElementById('smartFixtureProgress');
+    const loading=document.getElementById('smartFixtureLoading'),progress=document.getElementById('smartFixtureProgress'),loadingTitle=document.getElementById('smartFixtureLoadingTitle');
     const progressText=document.getElementById('smartFixtureProgressText'),retry=document.getElementById('smartFixtureRetry');
     const applyButton=document.getElementById('smartFixtureApply'),summary=document.getElementById('smartFixtureSummary');
     const selectAll=document.getElementById('smartFixtureSelectAll');
@@ -309,12 +326,12 @@
       updateSummary();
     }
     function setBusy(value){
-      busy=value;loading.hidden=!value;results.hidden=value&&!rows.length;loading.dataset.compact=String(value&&rows.length>0);retry.hidden=true;
+      busy=value;loading.hidden=!value;loading.dataset.presentation='false';results.hidden=value&&!rows.length;loading.dataset.compact=String(value&&rows.length>0);retry.hidden=true;
       updateSummary();
     }
     function invalidate(clear=true){
       generation++;controller?.abort();controller=null;
-      busy=false;loading.hidden=true;results.hidden=false;retry.hidden=true;
+      busy=false;loading.hidden=true;loading.dataset.presentation='false';results.hidden=false;retry.hidden=true;
       if(clear){rows=[];resultDate='';failed=[];leagueStates.clear();cardViews.clear();results.replaceChildren();}
       updateSummary();say('');
     }
@@ -349,6 +366,8 @@
     async function fetchFixtures(keys=allLeagues,preserve=false){
       invalidate(!preserve);
       const token=generation,currentDate=chosenDate,requestDay=iranDay(new Date());
+      const firstVisit=!preserve&&firstPresentation(currentDate,requestDay),startedAt=Date.now();
+      if(loadingTitle)loadingTitle.textContent='در حال دریافت لیست بازی‌ها';
       resultDate=currentDate;
       for(const league of keys)leagueStates.set(league,'pending');
       renderLeagueCounts();
@@ -374,6 +393,18 @@
         if(hit!==null){mergeMatches(league,hit);leagueStates.set(league,'ready');}else missing.push(league);
       }
       const cacheCount=keys.length-missing.length;
+      // Only an already-ready list needs a brief reveal; real downloads have their own progress.
+      const presentationRemaining=PRESENTATION_MS-(Date.now()-startedAt);
+      if(!missing.length&&firstVisit&&presentationRemaining>0){
+        setBusy(true);
+        loading.dataset.presentation='true';loading.dataset.compact='false';results.hidden=true;
+        selectAll.disabled=true;
+        if(loadingTitle)loadingTitle.textContent='در حال آماده‌سازی فهرست بازی‌ها';
+        progressText.textContent='نمایش برنامه ذخیره‌شده';
+        await new Promise(resolve=>setTimeout(resolve,presentationRemaining));
+        if(token!==generation)return;
+      }
+
       const reasonFor=code=>code==='RATE_OR_QUOTA_LIMIT'?'سقف API':code==='UPSTREAM_TIMEOUT'||code==='AbortError'?'اتمام زمان':'خطای دریافت';
       if(missing.length){
         controller=new AbortController();const mainSignal=controller.signal;

@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixtures v3.6 — compact league counters, three-day date cards, warm accent and instant selection. */
+/* WoSoCenter smart fixtures v3.7 — compact league counters, three-day date cards, warm accent and instant selection. */
 #smartFixtureOpen.smart-gold-btn{
   width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;
   min-height:46px;position:relative;overflow:hidden;padding:10px 12px;border:1px solid #efae4c;border-radius:12px;
@@ -155,9 +155,6 @@
 #fixtureClearGames{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.35;white-space:nowrap;min-width:0}
 #fixtureClearGames svg{flex:none}
 #fixtureClearGames:disabled{opacity:.42}
-#fixtureClearDialog{width:min(360px,calc(100vw - 24px))}
-#fixtureClearDialog .fixture-clear-options{display:grid;gap:8px}
-#fixtureClearDialog .hint{margin-top:12px}
 #gamesList .fixture-editor-empty{padding:18px 10px;text-align:center;border:1px dashed var(--edge);border-radius:11px;color:var(--muted);font-size:12px;line-height:1.8}
 @media(max-width:440px){
   #gamesTab > .subheading > .fixture-match-actions{flex:1;justify-content:flex-end;min-width:0;flex-wrap:wrap}
@@ -165,3 +162,8 @@
   #gamesTab:not(.hidden) > .subheading{flex-wrap:wrap}
   #fixtureClearGames{font-size:11px}
 }
+
+/* Brief cached-list presentation: no network or artificial progress percentage. */
+#smartFixtureDialog .smart-loading[data-presentation=true]{gap:12px}
+#smartFixtureDialog .smart-loading[data-presentation=true] .smart-spinner{width:38px;height:38px;border-width:2.5px}
+#smartFixtureDialog .smart-loading[data-presentation=true] .smart-progress{display:none}

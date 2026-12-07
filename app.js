@@ -72,16 +72,12 @@ function clearedMatchStyle(item){
 function matchStyleForPage(data){
  return data.matches[0]||data.emptyMatchStyle||{...DEFAULT_MATCH,leagueFont:data.globalFont||DEFAULT_MATCH.leagueFont,timeFont:data.globalFont||DEFAULT_MATCH.timeFont};
 }
-function clearConductorGames(all=false){
- const targets=all?project.pages:[activePage()];
- let deleted=0;
- for(const pg of targets){
-  if(!pg.data.matches.length)continue;
-  deleted+=pg.data.matches.length;pg.data.emptyMatchStyle=clearedMatchStyle(pg.data.matches[0]);pg.data.matches=[];
- }
+function clearConductorGames(){
+ const pg=activePage(),deleted=pg.data.matches.length;
  if(!deleted)return false;
- displayPage();commitHistory(all?'پاکسازی بازی‌های همه صفحات':'پاکسازی بازی‌های صفحه فعلی');
- message(deleted.toLocaleString('fa-IR')+' بازی حذف شد؛ طرح و صفحات حفظ شدند.');
+ pg.data.emptyMatchStyle=clearedMatchStyle(pg.data.matches[0]);pg.data.matches=[];
+ displayPage();commitHistory('پاکسازی بازی‌های صفحه فعلی');
+ message(deleted.toLocaleString('fa-IR')+' بازی این صفحه حذف شد؛ با واگرد قابل بازیابی است.');
  return true;
 }
 function cleanState(item){const s={...DEFAULTS,...(item&&typeof item==='object'?item:{})};for(const k of ['dayColor','dateColor','dateLineColor','titlePurple','titleWhite','brandLogoColor','footerColor','telegramColor','background','patternColor','frameColor','cardColor'])s[k]=safeHex(s[k],DEFAULTS[k]);for(const k of ['dayFont','dateFont','footerFont','globalFont'])s[k]=validFont(s[k]);for(const k of ['weekDay','monthDay','footerText','patternId','paletteId'])s[k]=String(s[k]??DEFAULTS[k]).slice(0,80);s.patternTintEnabled=typeof s.patternTintEnabled==='boolean'?s.patternTintEnabled:true;s.matches=Array.isArray(s.matches)?s.matches.slice(0,MAX_GAMES).map(cleanMatch):[{...DEFAULT_MATCH}];if(s.emptyMatchStyle)s.emptyMatchStyle=clearedMatchStyle(s.emptyMatchStyle);return s;}
@@ -269,7 +265,7 @@ function gameMarkup(m,i){const title=`${findTeam(m.leftTeam)?.name||'تیم او
   </div></details></article>`;}
 function refreshColors(){document.querySelectorAll('[data-global-color]').forEach(b=>paintColorButton(b,state[b.dataset.globalColor]));document.querySelectorAll('.game-editor').forEach(article=>{const m=state.matches[Number(article.dataset.index)];if(m)article.querySelectorAll('[data-game-color]').forEach(b=>paintColorButton(b,m[b.dataset.gameColor]));});}
 function paintColorButton(b,hex){if(!b||!hex)return;b.innerHTML=`<span class="color-chip" style="background:${esc(hex)}"></span><span class="hex-caption" dir="ltr">${esc(hex.toUpperCase())}</span><span class="color-chevron">⌄</span>`;}
-function refreshGames(){const wasOpen=[...document.querySelectorAll('.game-editor')].map(e=>e.querySelector('.details')?.open);$('gamesList').innerHTML=state.matches.length?state.matches.map(gameMarkup).join(''):'<div class="fixture-editor-empty">هنوز بازی‌ای در این صفحه نیست.<br>از «افزودن بازی» یا دریافت برنامه آنلاین استفاده کنید.</div>';if($('fixtureClearGames'))$('fixtureClearGames').disabled=!project.pages.some(pg=>pg.data.matches.length);[...document.querySelectorAll('.game-editor')].forEach((e,i)=>{if(wasOpen[i])e.querySelector('.details').open=true;});$('gameCount').textContent=`${state.matches.length} از ${MAX_GAMES} مسابقه`;$('addGameBtn').disabled=state.matches.length>=MAX_GAMES;$('addGameBtn').textContent=state.matches.length>=MAX_GAMES?'ظرفیت کامل است':'＋ افزودن بازی';refreshColors();}
+function refreshGames(){const wasOpen=[...document.querySelectorAll('.game-editor')].map(e=>e.querySelector('.details')?.open);$('gamesList').innerHTML=state.matches.length?state.matches.map(gameMarkup).join(''):'<div class="fixture-editor-empty">هنوز بازی‌ای در این صفحه نیست.<br>از «افزودن بازی» یا دریافت برنامه آنلاین استفاده کنید.</div>';if($('fixtureClearGames'))$('fixtureClearGames').disabled=!state.matches.length;[...document.querySelectorAll('.game-editor')].forEach((e,i)=>{if(wasOpen[i])e.querySelector('.details').open=true;});$('gameCount').textContent=`${state.matches.length} از ${MAX_GAMES} مسابقه`;$('addGameBtn').disabled=state.matches.length>=MAX_GAMES;$('addGameBtn').textContent=state.matches.length>=MAX_GAMES?'ظرفیت کامل است':'＋ افزودن بازی';refreshColors();}
 function syncGlobals(){
  for(const key of ['weekDay','monthDay','footerText'])if($(key))$(key).value=state[key];
  for(const key of ['dayFont','dateFont','footerFont','globalFont']){
@@ -532,16 +528,9 @@ function attachEvents(){
  });
   $('historyList').addEventListener('click',e=>{const b=e.target.closest('[data-revision]');if(b)restoreHistory(Number(b.dataset.revision));});
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}else if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}});
-  $('fixtureClearGames')?.addEventListener('click',()=>{
-    const current=$('fixtureClearCurrent'),all=$('fixtureClearAll');
-    current.disabled=!state.matches.length;all.disabled=!project.pages.some(pg=>pg.data.matches.length);
-    all.hidden=project.pages.length<=1;
-    $('fixtureClearDialog').showModal();
-  });
-  $('fixtureClearCurrent')?.addEventListener('click',()=>{$('fixtureClearDialog').close();clearConductorGames(false);});
-  $('fixtureClearAll')?.addEventListener('click',()=>{$('fixtureClearDialog').close();clearConductorGames(true);});
+  $('fixtureClearGames')?.addEventListener('click',()=>clearConductorGames());
   $('addGameBtn').addEventListener('click',()=>{if(state.matches.length>=MAX_GAMES)return;const last=state.matches.at(-1)||matchStyleForPage(state);state.matches.push({...DEFAULT_MATCH,...last,league:'',time:'',leftTeam:'',rightTeam:'',leftBgInitialized:false,rightBgInitialized:false,leftBgLocked:state.paletteId!==''&&state.paletteId!=='classic',rightBgLocked:state.paletteId!==''&&state.paletteId!=='classic'});refreshGames();commitHistory(`افزودن بازی ${state.matches.length}`);});
-  $('gamesList').addEventListener('click',e=>{const rm=e.target.closest('[data-remove]');if(rm){const i=Number(rm.dataset.remove);if(!state.matches[i])return;if(state.matches.length===1){clearConductorGames(false);return;}state.matches.splice(i,1);refreshGames();commitHistory(`حذف بازی ${i+1}`);return;}const pick=e.target.closest('[data-pick]');if(pick){const art=pick.closest('.game-editor');openAsset(pick.dataset.pick,Number(art.dataset.index));return;}const color=e.target.closest('[data-game-color]');if(color){const art=color.closest('.game-editor');openColor('game',color.dataset.gameColor,Number(art.dataset.index));return;}const font=e.target.closest('[data-game-font]');if(font){const art=font.closest('.game-editor');openFont('game',font.dataset.gameFont,Number(art.dataset.index));}});
+  $('gamesList').addEventListener('click',e=>{const rm=e.target.closest('[data-remove]');if(rm){const i=Number(rm.dataset.remove);if(!state.matches[i])return;if(state.matches.length===1){clearConductorGames();return;}state.matches.splice(i,1);refreshGames();commitHistory(`حذف بازی ${i+1}`);return;}const pick=e.target.closest('[data-pick]');if(pick){const art=pick.closest('.game-editor');openAsset(pick.dataset.pick,Number(art.dataset.index));return;}const color=e.target.closest('[data-game-color]');if(color){const art=color.closest('.game-editor');openColor('game',color.dataset.gameColor,Number(art.dataset.index));return;}const font=e.target.closest('[data-game-font]');if(font){const art=font.closest('.game-editor');openFont('game',font.dataset.gameFont,Number(art.dataset.index));}});
   $('gamesList').addEventListener('input',handleGameField);$('gamesList').addEventListener('change',handleGameField);
   for(const key of ['weekDay','monthDay','footerText']){
     const el=$(key);el.addEventListener('input',e=>{if(state[key]===e.target.value)return;state[key]=e.target.value;commitHistory(`ویرایش ${key==='weekDay'?'روز هفته':key==='monthDay'?'تاریخ':'آیدی کانال'}`);});

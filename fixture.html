@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="assets/fonts/fonts.css?v=4.1" />
   <link rel="stylesheet" href="styles.css?v=6.9" />
   <script src="fixture-countries.js?v=5.0.0-mobile" defer></script>
-  <script src="app.js?v=6.12.0" defer></script>
+  <script src="app.js?v=6.12.1" defer></script>
   <script src="fixture-reorder.js?v=1.0.1" defer></script>
-  <link rel="stylesheet" href="fixture-smart.css?v=3.6.0" />
-  <script src="fixture-smart.js?v=3.6.0" defer></script>
+  <link rel="stylesheet" href="fixture-smart.css?v=3.7.0" />
+  <script src="fixture-smart.js?v=3.7.0" defer></script>
 <style>
 /* A meaningful first frame while the deferred editor code and poster images load. */
 .woso-firstpaint-host{position:relative;isolation:isolate}
@@ -178,7 +178,7 @@
           <svg class="smart-flame" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 5 5.2 6.1 5 10 1.4-.8 2-2 2-3.5 2 2.4 3 4.6 2 7.8C19.8 20 16.3 22 12 22c-4.9 0-8.5-3.2-8.5-7.5 0-3.1 1.4-5.8 4.5-8-.3 2.7.5 4.1 1.7 4.8C9.2 7.6 12 6.4 12 2Z" fill="#ffce72" stroke="#ffe2a1"/><path d="M12.5 13c.2 2 3.2 3.1 3.2 5.1a3.7 3.7 0 0 1-7.4 0c0-1.6 1.3-2.8 2.1-3.7.2 1 .8 1.3 1.1 1.4.8-.9 1-1.8 1-2.8Z" fill="#c5480a" stroke="none"/></svg>
           مشاهده برنامه بازی‌های امروز
         </button>
-        <div class="subheading"><div class="fixture-match-count"><h2>بازی‌ها</h2><small id="gameCount">۱ از ۶ مسابقه</small></div><div class="fixture-match-actions"><button id="fixtureClearGames" class="btn danger-text" type="button" aria-label="پاکسازی همه بازی‌ها" title="پاکسازی بازی‌های کنداکتور"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span>پاکسازی</span></button><button id="fixtureSortGames" class="btn secondary" type="button" title="مرتب‌سازی براساس ساعت" aria-label="مرتب‌سازی براساس ساعت"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16l4 4 4-4M7 20V4m7 0h7m-7 5h5m-5 5h3"/></svg>مرتب‌سازی</button><button id="addGameBtn" class="btn accent" type="button">＋ افزودن بازی</button></div></div><span class="fixture-sr-only" id="fixtureMatchStatus" role="status" aria-live="polite"></span>
+        <div class="subheading"><div class="fixture-match-count"><h2>بازی‌ها</h2><small id="gameCount">۱ از ۶ مسابقه</small></div><div class="fixture-match-actions"><button id="fixtureClearGames" class="btn danger-text" type="button" aria-label="پاکسازی بازی‌های صفحه فعلی" title="پاکسازی بازی‌های صفحه فعلی"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span>پاکسازی</span></button><button id="fixtureSortGames" class="btn secondary" type="button" title="مرتب‌سازی براساس ساعت" aria-label="مرتب‌سازی براساس ساعت"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16l4 4 4-4M7 20V4m7 0h7m-7 5h5m-5 5h3"/></svg>مرتب‌سازی</button><button id="addGameBtn" class="btn accent" type="button">＋ افزودن بازی</button></div></div><span class="fixture-sr-only" id="fixtureMatchStatus" role="status" aria-live="polite"></span>
         <div id="gamesList" class="games-list"></div>
         <p class="hint">برای انتخاب لوگوی تیم یا پرچم، روی گزینه مربوط بزنید و در فهرست جست‌وجو کنید.</p>
       </div>
@@ -329,15 +329,6 @@
   else document.addEventListener('DOMContentLoaded', installFixtureLeagueUpdate, {once:true});
 })();
 </script>
-<dialog id="fixtureClearDialog" class="picker-dialog" dir="rtl" aria-labelledby="fixtureClearTitle">
-  <div class="dialog-head"><div><h2 id="fixtureClearTitle">پاکسازی بازی‌های کنداکتور</h2><p>بازی‌ها حذف می‌شوند؛ صفحات، طرح و تنظیمات ظاهری باقی می‌مانند.</p></div><button type="button" class="dialog-close" data-close-dialog="fixtureClearDialog" aria-label="بستن">×</button></div>
-  <div class="fixture-clear-options">
-    <button id="fixtureClearCurrent" class="btn danger-text full" type="button">حذف بازی‌های صفحه فعلی</button>
-    <button id="fixtureClearAll" class="btn danger-text full" type="button">حذف بازی‌های همه صفحات</button>
-    <button class="btn secondary full" type="button" data-close-dialog="fixtureClearDialog">انصراف</button>
-  </div>
-  <p class="hint compact">در صورت نیاز، با واگرد می‌توانید بازی‌ها را بازیابی کنید. کش آنلاین تغییر نمی‌کند.</p>
-</dialog>
 <dialog id="smartFixtureDialog" class="picker-dialog" dir="rtl" aria-labelledby="smartFixtureTitle">
   <header class="smart-header">
     <div class="smart-title-row">
@@ -352,7 +343,7 @@
   <div class="smart-body">
     <div id="smartFixtureLoading" class="smart-loading" role="status" aria-live="polite" hidden>
       <div class="smart-spinner" aria-hidden="true"></div>
-      <strong>در حال دریافت لیست بازی‌ها</strong>
+      <strong id="smartFixtureLoadingTitle">در حال دریافت لیست بازی‌ها</strong>
       <span id="smartFixtureProgressText">در حال اتصال به سرویس</span>
       <progress id="smartFixtureProgress" class="smart-progress" value="0" max="7" aria-label="پیشرفت دریافت لیگ‌ها"></progress>
     </div>
