@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.2 — daily prepared fixtures, saved-only preloading and progressive fallback. */
+/* WoSoCenter smart fixture import v3.3 — three-day date cards, daily prepared fixtures and progressive fallback. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -170,14 +170,14 @@
   function install(){
     const opener=document.getElementById('smartFixtureOpen'),dialog=document.getElementById('smartFixtureDialog');
     if(!opener||!dialog||typeof project==='undefined'||typeof displayPage!=='function')return;
-    const date=document.getElementById('smartFixtureDate');
+    const dates=document.getElementById('smartFixtureDate');
     const status=document.getElementById('smartFixtureStatus'),results=document.getElementById('smartFixtureResults');
     const loading=document.getElementById('smartFixtureLoading'),progress=document.getElementById('smartFixtureProgress');
     const progressText=document.getElementById('smartFixtureProgressText'),retry=document.getElementById('smartFixtureRetry');
     const applyButton=document.getElementById('smartFixtureApply'),summary=document.getElementById('smartFixtureSummary');
     const selectAll=document.getElementById('smartFixtureSelectAll');
     const allLeagues=Object.keys(LEAGUES);
-    let rows=[],resultDate='',generation=0,controller=null,busy=false,failed=[];
+    let rows=[],resultDate='',chosenDate='',dateBase='',generation=0,controller=null,busy=false,failed=[];
     const preloadDay=iranDay(new Date());
     let preloading=null;
     const cardViews=new Map();
@@ -266,21 +266,37 @@
       if(clear){rows=[];resultDate='';failed=[];cardViews.clear();results.replaceChildren();}
       updateSummary();say('');
     }
+    function syncDates(){
+      for(const button of dates.children)button.setAttribute('aria-pressed',String(button.value===chosenDate));
+    }
+    function renderDates(today,selectedOffset=0){
+      dateBase=today;chosenDate=offsetDay(today,selectedOffset);dates.replaceChildren();
+      for(const [offset,label] of [[-1,'دیروز'],[0,'امروز'],[1,'فردا']]){
+        const day=offsetDay(today,offset),p=dateLabel(day);
+        const button=el('button','smart-date-option');
+        button.type='button';button.value=day;
+        button.setAttribute('aria-label',label+'، '+p.weekDay+' '+p.monthDay);
+        button.append(el('span','smart-date-name',label),el('span','smart-date-month',p.monthDay));
+        button.addEventListener('click',()=>{
+          if(!dialog.open)return;
+          const now=iranDay(new Date());
+          if(now!==dateBase){renderDates(now,offset);void fetchFixtures(allLeagues,false);return;}
+          if(chosenDate===day)return;
+          chosenDate=day;syncDates();void fetchFixtures(allLeagues,false);
+        });
+        dates.append(button);
+      }
+      syncDates();
+    }
     function open(){
       if(!teams.length||!flags.length){message('بانک لوگوها هنوز بارگذاری نشده است؛ کمی صبر کنید.','warning');return;}
       if(dialog.open)return;
-      const today=iranDay(new Date());date.replaceChildren();
-      for(const offset of [-1,0,1,2,3,4,5]){
-        const day=offsetDay(today,offset),p=dateLabel(day);
-        const option=el('option','',(({[-1]:'دیروز',[0]:'امروز',[1]:'فردا'})[offset]||fa(offset)+' روز دیگر')+' · '+p.weekDay+' '+p.monthDay);
-        option.value=day;date.append(option);
-      }
-      date.value=today;dialog.showModal();
+      renderDates(iranDay(new Date()));dialog.showModal();
       void fetchFixtures(allLeagues,false);
     }
     async function fetchFixtures(keys=allLeagues,preserve=false){
       invalidate(!preserve);
-      const token=generation,currentDate=date.value,requestDay=iranDay(new Date());
+      const token=generation,currentDate=chosenDate,requestDay=iranDay(new Date());
       resultDate=currentDate;
       if(preloading&&currentDate===preloadDay&&keys.some(league=>cached(currentDate,league)===null)){
         setBusy(true);say('در حال خواندن برنامه آماده…');progress.max=5;progress.value=0;progressText.textContent='بررسی حافظه روزانه';
@@ -369,7 +385,6 @@
     }
     opener.addEventListener('click',open);
     document.getElementById('smartFixtureClose').addEventListener('click',()=>dialog.close());
-    date.addEventListener('change',()=>{if(dialog.open)void fetchFixtures(allLeagues,false);});
     dialog.addEventListener('close',()=>{if(!dialog.open)invalidate();});
     retry.addEventListener('click',()=>{if(!busy&&failed.length)void fetchFixtures(failed.map(e=>e.league),true);});
     selectAll.addEventListener('click',()=>{

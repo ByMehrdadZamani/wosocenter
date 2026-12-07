@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixtures v3.0 — warm flame accent and instant match selection. */
+/* WoSoCenter smart fixtures v3.3 — compact three-day date cards, warm accent and instant selection. */
 #smartFixtureOpen.smart-gold-btn{
   width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;
   min-height:46px;position:relative;overflow:hidden;padding:10px 12px;border:1px solid #efae4c;border-radius:12px;
@@ -19,7 +19,7 @@
 #smartFixtureDialog[open]{display:flex;flex-direction:column}
 #smartFixtureDialog:not([open]),#smartFixtureDialog [hidden]{display:none!important}
 #smartFixtureDialog .smart-header{padding:12px 14px 6px;flex:none;border-bottom:1px solid var(--edge)}
-#smartFixtureDialog .smart-title-row,#smartFixtureDialog .smart-info-row,#smartFixtureDialog .smart-status-row,#smartFixtureDialog .smart-selection-row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+#smartFixtureDialog .smart-title-row,#smartFixtureDialog .smart-status-row,#smartFixtureDialog .smart-selection-row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
 #smartFixtureDialog .smart-title-row{margin-bottom:8px}
 #smartFixtureDialog .smart-title{display:flex;align-items:center;gap:7px;min-width:0}
 #smartFixtureDialog .smart-title h2{margin:0;font-size:16px;line-height:1.6;font-weight:850}
@@ -27,10 +27,21 @@
 #smartFixtureDialog .smart-icon-button{display:grid;place-items:center;flex:none;border:1px solid var(--edge);background:var(--input);color:var(--muted);border-radius:8px;padding:0;cursor:pointer}
 #smartFixtureDialog .smart-icon-button{width:32px;height:32px}
 #smartFixtureDialog .smart-icon-button:hover{color:var(--text);border-color:var(--violet)}
-#smartFixtureDialog .smart-date-wrap{display:flex;align-items:center;gap:4px;padding:0 7px;border:1px solid var(--edge);border-radius:8px;color:var(--muted);background:var(--input);min-width:0}
-#smartFixtureDialog .smart-date-wrap svg{flex:none}
-#smartFixtureDialog .smart-date-wrap select{width:auto;max-width:100%;min-width:0;background:transparent;color:var(--text);border:0;padding:5px 2px;font:inherit;font-size:11px;min-height:30px}
-#smartFixtureDialog .smart-zone{font-size:10px;color:var(--muted);white-space:nowrap;flex:none}
+#smartFixtureDialog .smart-date-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+#smartFixtureDialog .smart-date-option{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:0;min-height:44px;
+  padding:5px 3px;border:1px solid var(--edge);border-radius:10px;background:var(--input);color:var(--muted);
+  font:inherit;line-height:1.4;cursor:pointer;touch-action:manipulation;transition:none;-webkit-tap-highlight-color:transparent
+}
+#smartFixtureDialog .smart-date-name{font-size:12px;font-weight:800;color:var(--text);white-space:nowrap}
+#smartFixtureDialog .smart-date-month{font-size:11px;font-weight:650;white-space:nowrap}
+#smartFixtureDialog .smart-date-option[aria-pressed=true]{
+  background:color-mix(in srgb,#d49a37 15%,var(--panel2));border-color:#d8a347;color:var(--text);box-shadow:inset 0 0 0 1px #e3aa4933
+}
+#smartFixtureDialog .smart-date-option[aria-pressed=true] .smart-date-name{color:#d39a34}
+#smartFixtureDialog .smart-date-option:focus-visible{outline:2px solid var(--smart-gold);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){#smartFixtureDialog .smart-date-option:not([aria-pressed=true]):hover{border-color:var(--smart-gold);color:var(--text)}}
+#smartFixtureDialog .smart-zone{margin-inline-start:auto;font-size:10px;color:var(--muted);white-space:nowrap;flex:none}
 #smartFixtureDialog .smart-coverage{display:flex;align-items:baseline;gap:4px;color:var(--muted);font-size:10px;line-height:1.6;margin:6px 0 3px}
 #smartFixtureDialog .smart-coverage span{color:var(--smart-gold)}
 #smartFixtureDialog .smart-status-row{min-height:24px;padding-bottom:2px}
