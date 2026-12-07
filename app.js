@@ -545,7 +545,13 @@ function attachEvents(){
   $('colorDone').addEventListener('click',()=>$('colorDialog').close());
   $('colorDialog').addEventListener('close',finishColor);
 }
-async function main(){let uiLight=false;try{uiLight=localStorage.getItem('wosocenter-ui-theme')==='light';}catch{}setTheme(uiLight);populateColorSwatches();attachEvents();if(document.fonts?.addEventListener)document.fonts.addEventListener('loadingdone',()=>{queueRender();if($('pagesDialog')?.open)void refreshPageThumbs();});[teams,flags,patterns]=await Promise.all([loadList('data/teams.json',fallbackTeams),loadList('data/flags.json',fallbackFlags),loadList('data/patterns.json',fallbackPatterns)]);const suggestedTeamColors=await loadTeamColors();teams=teams.map(t=>({...t,color:safeHex(suggestedTeamColors[t.id],safeHex(t.color,'#38445b'))}));// Resolve v3.3 projects without a lock flag. Colors unlike current suggestions are
+async function main(){let uiLight=false;try{uiLight=localStorage.getItem('wosocenter-ui-theme')==='light';}catch{}setTheme(uiLight);populateColorSwatches();attachEvents();if(document.fonts?.addEventListener)document.fonts.addEventListener('loadingdone',()=>{queueRender();if($('pagesDialog')?.open)void refreshPageThumbs();});[teams,flags,patterns]=await Promise.all([loadList('data/teams.json',fallbackTeams),loadList('data/flags.json',fallbackFlags),loadList('data/patterns.json',fallbackPatterns)]);// Include the two current Bundesliga clubs missing from the original catalogue.
+const additionalFixtureTeams=[
+ {id:'wolfsburg-women',name:'وولفسبورگ',nameEn:'VfL Wolfsburg',league:'frauenbundesliga',country:'DE',image:'wolfsburg-women.webp',color:'#e4f2e7'},
+ {id:'union-berlin-women',name:'یونیون برلین',nameEn:'1. FC Union Berlin',league:'frauenbundesliga',country:'DE',image:'union-berlin-women.webp',color:'#fae4e6'}
+];
+for(const club of additionalFixtureTeams)if(!teams.some(t=>t.id===club.id))teams.push(club);
+const suggestedTeamColors=await loadTeamColors();teams=teams.map(t=>({...t,color:safeHex(suggestedTeamColors[t.id],safeHex(t.color,'#38445b'))}));// Resolve v3.3 projects without a lock flag. Colors unlike current suggestions are
  // treated as user chosen and protected. Existing explicit locks take priority.
  function migrateLocks(project){
   if(!project?.matches)return;

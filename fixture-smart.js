@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.3 — three-day date cards, daily prepared fixtures and progressive fallback. */
+/* WoSoCenter smart fixture import v3.4 — seven leagues, three-day date cards, daily prepared fixtures and progressive fallback. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -7,7 +7,9 @@
     wsl: ['WSL انگلستان','wsl-england'],
     premiereligue: ['پریمیر لیگ فرانسه','premiere-league-france'],
     uwcl: ['لیگ قهرمانان اروپا','champions-league-europe'],
-    uslsuperleague: ['سوپرلیگ آمریکا','usl-super-league-usa']
+    uslsuperleague: ['سوپرلیگ آمریکا','usl-super-league-usa'],
+    frauenbundesliga: ['بوندسلیگا آلمان','bundesliga-germany'],
+    serieawomen: ['سری آ ایتالیا','serie-a-italy']
   };
   // Explicit aliases for the existing Persian logo catalogue. No fuzzy guesses.
   const ALIASES = {
@@ -59,7 +61,24 @@
     'hamburger sv':'hmbwrg','hamburg':'hmbwrg','fc koln':'khln','1 fc koln':'khln',
     'nurnberg':'nwrnbrg','1 fc nurnberg':'nwrnbrg','stuttgart':'shtwtgrt',
     'napoli':'npwly','lazio':'ltzyw','parma':'prm','fc como':'f-sy-khwmw','como':'f-sy-khwmw',
-    'ternana':'trnn','mainz':'mynz'
+    'ternana':'trnn','mainz':'mynz',
+    // All 14 current German and 12 Italian clubs; keep the two Como clubs distinct.
+    'vfl wolfsburg':'wolfsburg-women','wolfsburg':'wolfsburg-women',
+    'fc union berlin':'union-berlin-women','union berlin':'union-berlin-women','1 fc union berlin':'union-berlin-women',
+    'sv werder bremen':'wrdrbrmn','sc freiburg':'frybwrg','tsg 1899 hoffenheim':'hwfnhym',
+    '1899 hoffenheim':'hwfnhym','1 fc koln':'khln','fc cologne':'khln','cologne':'khln',
+    'bayer 04 leverkusen':'byr-lwrkhwzn','bayer leverkusen 04':'byr-lwrkhwzn',
+    'fsv mainz 05':'mynz','1 fsv mainz 05':'mynz','mainz 05':'mynz',
+    'vfb stuttgart':'shtwtgrt','1 fc nuremberg':'nwrnbrg','nuremberg':'nwrnbrg',
+    'ss lazio':'ltzyw','ss lazio 1900':'ltzyw','ac fiorentina':'fywrntyn','acf fiorentina':'fywrntyn',
+    'us sassuolo':'sswlw','us sassuolo calcio':'sswlw','sassuolo calcio':'sswlw',
+    'napoli femminile':'npwly','parma calcio':'prm','parma calcio 1913':'prm','ternana calcio':'trnn',
+    'como 1907':'khwmw','calcio como':'khwmw','fc como women':'f-sy-khwmw',
+    // IDs verified with the actual GOAL API preview for the coming matchdays.
+    'goal-cmr79jkrr087rrx06r0ctjmg8':'bayern-munich','goal-cmr79jktk088vrx0632guqzn5':'nwrnbrg',
+    'goal-cmr7ben970y5urx06kxyvdqdj':'ywwntws','goal-cmr7dkbnn1welrx067ld8x3d7':'f-sy-khwmw',
+    'goal-cmr7benal0y70rx06i9u6da1k':'a-s-rm','goal-cmr7benao0y71rx06vm992gc8':'yntr-myln',
+    'goal-cmr7o9kwl6a2grx06777h2xd8':'ath-myln','goal-cmr7o9kwi6a2erx06rk971vqr':'fywrntyn'
   };
   const normalize = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
     .replace(/women[’']s/g,'women').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ')
@@ -75,13 +94,14 @@
   }
   function resolveTeam(team, catalogue) {
     const byId=new Map(catalogue.filter(t=>t.image).map(t=>[t.id,t]));
-    for(const raw of [team?.id,team?.name]){
+    const name=String(team?.id||'').startsWith('goal-')?String(team?.name||'').replace(/(?:\s+W)+\s*$/i,'').trim():team?.name;
+    for(const raw of [team?.id,name]){
       for(const k of variants(raw)){
         const id=aliasIndex.get(k);
         if(id&&byId.has(id))return id;
       }
     }
-    for(const raw of [team?.id,team?.name]){
+    for(const raw of [team?.id,name]){
       if(byId.has(raw))return raw;
       const keys=variants(raw);
       for(const key of keys){
@@ -299,7 +319,7 @@
       const token=generation,currentDate=chosenDate,requestDay=iranDay(new Date());
       resultDate=currentDate;
       if(preloading&&currentDate===preloadDay&&keys.some(league=>cached(currentDate,league)===null)){
-        setBusy(true);say('در حال خواندن برنامه آماده…');progress.max=5;progress.value=0;progressText.textContent='بررسی حافظه روزانه';
+        setBusy(true);say('در حال خواندن برنامه آماده…');progress.max=allLeagues.length;progress.value=0;progressText.textContent='بررسی حافظه روزانه';
         await preloading;
         if(token!==generation)return;
       }
