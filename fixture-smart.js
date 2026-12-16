@@ -1,4 +1,4 @@
-/* WoSoCenter smart fixture import v3.9 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
+/* WoSoCenter smart fixture import v4.0 — compact live league counts, seven leagues, three-day date cards and daily prepared fixtures. */
 (() => {
   'use strict';
   const ENDPOINT = 'https://wosocenter-standings.mr-mehrdadzamani1382.workers.dev/api/fixtures';
@@ -80,38 +80,500 @@
     'goal-cmr7benal0y70rx06i9u6da1k':'a-s-rm','goal-cmr7benao0y71rx06vm992gc8':'yntr-myln',
     'goal-cmr7o9kwl6a2grx06777h2xd8':'ath-myln','goal-cmr7o9kwi6a2erx06rk971vqr':'fywrntyn'
   };
-  const normalize = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-    .replace(/women[’']s/g,'women').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ')
-    .replace(/\b(soccer|women|womens|ladies|femenino|femenina|feminines|feminine|feminin|frauen)\b/g,' ')
+  const EXTRA_NAMES = {
+  "barcelona": [
+    "FC Barcelona",
+    "Barcelona Femeni",
+    "Barça",
+    "FC Barcelona Femeni"
+  ],
+  "real-madrid": [
+    "Real Madrid CF",
+    "Real Madrid Femenino"
+  ],
+  "tltykhw-mdryd": [
+    "Club Atletico de Madrid",
+    "Atletico Madrid Femenino",
+    "Atl Madrid",
+    "Atlético Madrid"
+  ],
+  "mdryd": [
+    "Madrid CFF",
+    "Madrid Club de Futbol Femenino",
+    "Madrid CF Femenino",
+    "Madrid C.F.F."
+  ],
+  "tltykh-bylbyw": [
+    "Athletic Club Bilbao",
+    "Ath Bilbao",
+    "Athletic Club de Bilbao"
+  ],
+  "tnryfh": [
+    "Costa Adeje Tenerife Egatesa",
+    "UDG Tenerife",
+    "UD Granadilla Tenerife",
+    "CD Tenerife Femenino",
+    "Granadilla Tenerife Sur",
+    "Costa Adeje Tenerife"
+  ],
+  "spnywl": [
+    "RCD Espanyol de Barcelona",
+    "Espanyol de Barcelona"
+  ],
+  "ryl-swsydd": [
+    "Real Sociedad San Sebastian",
+    "Real Sociedad Femenino"
+  ],
+  "eybar": [
+    "SD Eibar",
+    "Sociedad Deportiva Eibar"
+  ],
+  "dpwrtyww-lkhrwny": [
+    "Deportivo de La Coruna",
+    "RC Deportivo",
+    "RC Deportivo La Coruna",
+    "Deportivo Abanca",
+    "Dep La Coruna",
+    "Deportivo La Coruña"
+  ],
+  "grnd": [
+    "Granada CF",
+    "Granada Club de Futbol"
+  ],
+  "lwgrwnyw": [
+    "DUX Logroño",
+    "DUX Logrono Femenino",
+    "EDF Logrono",
+    "Escuelas de Futbol de Logrono"
+  ],
+  "swy": [
+    "Sevilla FC"
+  ],
+  "dpwrtyww-alwz": [
+    "Deportivo Alavés",
+    "D Alaves"
+  ],
+  "lwnth-bdlwn": [
+    "FC Levante Badalona",
+    "FC Levante Las Planas",
+    "Levante Badalona FC"
+  ],
+  "wlnsy": [
+    "Valencia CF"
+  ],
+  "arsnl": [
+    "Arsenal FC"
+  ],
+  "stwn-wyl": [
+    "Aston Villa FC"
+  ],
+  "chlsy": [
+    "Chelsea FC"
+  ],
+  "wrtwn": [
+    "Everton FC"
+  ],
+  "brytwn": [
+    "Brighton and Hove",
+    "Brighton Hove",
+    "Brighton & Hove Albion FC",
+    "Brighton and Hove Albion FC"
+  ],
+  "lywrpwl": [
+    "Liverpool FC"
+  ],
+  "mnchstr-syty": [
+    "Manchester City FC",
+    "Man City FC",
+    "Man. City"
+  ],
+  "mnchstr-ywnytd": [
+    "Manchester United FC",
+    "Manchester Utd",
+    "Man Utd",
+    "Man. United",
+    "Man. Utd"
+  ],
+  "ttnhm": [
+    "Tottenham Hotspur FC",
+    "Spurs"
+  ],
+  "wst-hm": [
+    "West Ham United FC",
+    "West Ham Utd"
+  ],
+  "lndn-syty-lywnsz": [
+    "London City Lionesses FC",
+    "London City Lionesses WFC"
+  ],
+  "khrystl-pls": [
+    "Crystal Palace FC"
+  ],
+  "byrmngm": [
+    "Birmingham City FC",
+    "Birmingham City WFC"
+  ],
+  "charlton-athletic": [
+    "Charlton Athletic FC",
+    "Charlton Athletic WFC"
+  ],
+  "lywn": [
+    "OL Lyonnes",
+    "Olympique Lyonnais Féminin",
+    "Olympique Lyon",
+    "Lyon Féminin"
+  ],
+  "prysn-jrmn": [
+    "Paris SG",
+    "Paris S-G",
+    "Paris St Germain",
+    "Paris St-Germain",
+    "Paris Saint Germain Féminine",
+    "Paris Saint-Germain Féminines"
+  ],
+  "prys": [
+    "Paris FC Féminines",
+    "Paris Football Club"
+  ],
+  "flwry": [
+    "FC Fleury 91 Coeur d Essonne",
+    "Fleury 91 FC",
+    "FC Fleury"
+  ],
+  "nnts": [
+    "FC Nantes"
+  ],
+  "lw-awr": [
+    "Havre AC",
+    "Le Havre AC Féminines"
+  ],
+  "mwn-plyh": [
+    "Montpellier HSC",
+    "Montpellier HSC Féminines",
+    "MHSC",
+    "Montpellier Hérault Sport Club"
+  ],
+  "strsbwrg": [
+    "Racing Club de Strasbourg Alsace",
+    "Racing Strasbourg"
+  ],
+  "mrsy-2": [
+    "OM",
+    "Olympique Marseille Féminines",
+    "Marseille FC",
+    "Olympique de Marseille Féminines"
+  ],
+  "lns": [
+    "Racing Club de Lens",
+    "RC Lens Féminin"
+  ],
+  "synt-mlw": [
+    "US Saint Malo",
+    "US Saint-Malo"
+  ],
+  "twlwz": [
+    "Toulouse FC"
+  ],
+  "bayern-munich": [
+    "FC Bayern München",
+    "Bayern München Frauen",
+    "Bayern Munchen",
+    "Bayern München",
+    "FC Bayern"
+  ],
+  "ayntrkht-frnkhfwrt": [
+    "Eintracht Frankfurt FC",
+    "SGE Frankfurt"
+  ],
+  "bnfykh": [
+    "SL Benfica Feminino",
+    "Benfica Lisbon",
+    "Benfica Lisboa",
+    "SL Benfica"
+  ],
+  "a-s-rm": [
+    "AS Roma Femminile",
+    "Roma Femminile"
+  ],
+  "ywwntws": [
+    "Juventus FC Women",
+    "Juventus Turin",
+    "Juventus Femminile"
+  ],
+  "yntr-myln": [
+    "FC Internazionale Milano",
+    "Internazionale Milano",
+    "Inter Milano",
+    "Inter Women",
+    "FC Inter Milan"
+  ],
+  "ath-myln": [
+    "AC Milan Femminile",
+    "Milan Femminile"
+  ],
+  "srwt": [
+    "Servette FC Chenois Féminin",
+    "Servette FC Chênois Féminin",
+    "Servette FCCF",
+    "Servette FC"
+  ],
+  "hkhn": [
+    "BK Häcken FF",
+    "BK Hacken FF",
+    "Häcken"
+  ],
+  "lwwn": [
+    "OH Leuven Women",
+    "Oud-Heverlee Leuven",
+    "OHL"
+  ],
+  "khwgh": [
+    "HB Køge",
+    "HB Koege",
+    "Køge",
+    "Koege"
+  ],
+  "nordsjaelland": [
+    "FC Nordsjælland",
+    "FC Nordsjaelland",
+    "Nordsjaelland",
+    "Nordsjælland"
+  ],
+  "astry-wyn": [
+    "FK Austria Wien",
+    "Austria Wien Frauen",
+    "FK Austria Vienna"
+  ],
+  "fywrntyn": [
+    "ACF Fiorentina Femminile",
+    "Fiorentina Femminile"
+  ],
+  "sswlw": [
+    "US Sassuolo Calcio Femminile"
+  ],
+  "byr-lwrkhwzn": [
+    "Bayer 04 Leverkusen Frauen",
+    "Bayer 04",
+    "Leverkusen"
+  ],
+  "hwfnhym": [
+    "TSG 1899 Hoffenheim Frauen",
+    "1899 Hoffenheim"
+  ],
+  "frybwrg": [
+    "Sport Club Freiburg",
+    "SC Freiburg Frauen"
+  ],
+  "lypzysh": [
+    "RasenBallsport Leipzig",
+    "RB Leipzig Frauen"
+  ],
+  "wrdrbrmn": [
+    "SV Werder Bremen Frauen",
+    "SV Werder"
+  ],
+  "hmbwrg": [
+    "Hamburger Sport Verein",
+    "Hamburger SV Frauen",
+    "HSV"
+  ],
+  "khln": [
+    "1. FC Köln",
+    "FC Koeln",
+    "1 FC Koeln",
+    "1. FC Cologne",
+    "Köln",
+    "Koeln"
+  ],
+  "nwrnbrg": [
+    "1. FC Nürnberg",
+    "FC Nuernberg",
+    "1 FC Nuernberg",
+    "Nürnberg",
+    "Nuernberg"
+  ],
+  "shtwtgrt": [
+    "VfB Stuttgart Frauen"
+  ],
+  "npwly": [
+    "SSC Napoli",
+    "Napoli Women",
+    "SSD Napoli Femminile"
+  ],
+  "ltzyw": [
+    "SS Lazio Women",
+    "Lazio Femminile"
+  ],
+  "prm": [
+    "Parma Calcio 1913 Femminile",
+    "Parma Femminile"
+  ],
+  "f-sy-khwmw": [
+    "FC Como Women",
+    "Como Women FC",
+    "F.C. Como Women"
+  ],
+  "khwmw": [
+    "Como 1907 Femminile",
+    "Como 1907 Women"
+  ],
+  "trnn": [
+    "Ternana Women",
+    "Ternana Femminile",
+    "Ternana Calcio Women"
+  ],
+  "mynz": [
+    "1. FSV Mainz 05",
+    "FSV Mainz 05 Frauen"
+  ],
+  "wolfsburg-women": [
+    "VfL Wolfsburg Frauen",
+    "VFL Wolfsburg",
+    "Wolfsburg"
+  ],
+  "union-berlin-women": [
+    "1. FC Union Berlin",
+    "FC Union Berlin Frauen"
+  ],
+  "angel-city-fc": [
+    "Angel City",
+    "ACFC"
+  ],
+  "bay-fc": [
+    "Bay FC"
+  ],
+  "boston-legacy-fc": [
+    "Boston Legacy"
+  ],
+  "chicago-stars-fc": [
+    "Chicago Stars",
+    "Chicago Red Stars"
+  ],
+  "denver-summit-fc": [
+    "Denver Summit"
+  ],
+  "gotham-fc": [
+    "NJ NY Gotham FC",
+    "NJ/NY Gotham",
+    "Gotham"
+  ],
+  "houston-dash": [
+    "Houston Dash FC"
+  ],
+  "kansas-city-current": [
+    "KC Current",
+    "Kansas City Current FC"
+  ],
+  "north-carolina-courage": [
+    "NC Courage",
+    "North Carolina Courage FC"
+  ],
+  "orlando-pride": [
+    "Orlando Pride FC"
+  ],
+  "portland-thorns-fc": [
+    "Portland Thorns"
+  ],
+  "racing-louisville-fc": [
+    "Racing Louisville",
+    "Louisville Racing"
+  ],
+  "san-diego-wave-fc": [
+    "San Diego Wave",
+    "SD Wave"
+  ],
+  "seattle-reign-fc": [
+    "Seattle Reign",
+    "OL Reign"
+  ],
+  "utah-royals-fc": [
+    "Utah Royals"
+  ],
+  "washington-spirit": [
+    "Washington Spirit FC"
+  ],
+  "brooklyn-fc": [
+    "Brooklyn",
+    "Brooklyn Football Club"
+  ],
+  "carolina-ascent-fc": [
+    "Carolina Ascent"
+  ],
+  "dallas-trinity-fc": [
+    "Dallas Trinity"
+  ],
+  "dc-power-fc": [
+    "DC Power",
+    "D.C. Power FC",
+    "DC Power Football Club"
+  ],
+  "fort-lauderdale-united-fc": [
+    "Fort Lauderdale United",
+    "Ft Lauderdale United",
+    "Ft. Lauderdale United FC",
+    "Fort Lauderdale Utd",
+    "FTL UTD"
+  ],
+  "lexington-sc": [
+    "Lexington Sporting Club",
+    "Lexington",
+    "Lexington Soccer Club"
+  ],
+  "sporting-jax": [
+    "Sporting JAX FC",
+    "Sporting Jacksonville"
+  ],
+  "tampa-bay-sun-fc": [
+    "Tampa Bay Sun",
+    "Tampa Bay Sun Football Club"
+  ]
+};
+  const normalize = s => String(s??'').normalize('NFKD').toLowerCase()
+    .replace(/ß/g,'ss').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/œ/g,'oe')
+    .replace(/\p{M}/gu,'').replace(/[آأإٱ]/g,'ا').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+    .replace(/women[’']s/g,'women').replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ')
+    .replace(/\b(soccer|women|womens|woman|ladies|femenino|femenina|femeni|feminin|feminine|feminines|femminile|femminili|feminino|frauen|damen|kvinder|damer|vrouwen|w)\b/g,' ')
     .replace(/\s+/g,' ').trim();
-  const variants = s => { const n=normalize(s);return [...new Set([n,n.replace(/\b(fc|cf|sc|afc|wfc)\b/g,' ').replace(/\s+/g,' ').trim()])].filter(Boolean); };
-  // Resolve the provider ID first; explicitly curated aliases outrank duplicate bank names.
-  // Never fuzzy-match one club to a different club.
-  const aliasIndex=new Map();
-  for(const [name,id] of Object.entries(ALIASES)){
-    const key=normalize(name);
-    if(key)aliasIndex.set(key,id);
+  const variants = s => {const n=normalize(s);return [...new Set([n,n.replace(/\b(fc|cf|sc|afc|wfc|fk|sv|ac|rc|cd|ud|sd)\b/g,' ').replace(/\s+/g,' ').trim()])].filter(Boolean);};
+  const addIndex=(index,key,id)=>{if(!key)return;if(!index.has(key))index.set(key,new Set());index.get(key).add(id);};
+  const aliasesExact=new Map(),aliasesLoose=new Map();
+  function addAlias(name,id){
+    const [exact,loose]=variants(name);addIndex(aliasesExact,exact,id);addIndex(aliasesLoose,loose||exact,id);
   }
-  function resolveTeam(team, catalogue) {
-    const byId=new Map(catalogue.filter(t=>t.image).map(t=>[t.id,t]));
-    const name=String(team?.id||'').startsWith('goal-')?String(team?.name||'').replace(/(?:\s+W)+\s*$/i,'').trim():team?.name;
-    for(const raw of [team?.id,name]){
-      for(const k of variants(raw)){
-        const id=aliasIndex.get(k);
-        if(id&&byId.has(id))return id;
+  for(const [name,id] of Object.entries(ALIASES))addAlias(name,id);
+  for(const [id,names] of Object.entries(EXTRA_NAMES))for(const name of names)addAlias(name,id);
+  const LINK_KEY='woso-smart-team-links-v1';
+  let savedLinks={};
+  try{const parsed=JSON.parse(localStorage.getItem(LINK_KEY)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))savedLinks=parsed;}catch(_){}
+  const linkKey=(team,league)=>JSON.stringify([league,String(team?.id||'').trim()||'name:'+normalize(team?.name)]);
+  function rememberTeam(team,league,id){
+    savedLinks[linkKey(team,league)]=id;
+    try{localStorage.setItem(LINK_KEY,JSON.stringify(savedLinks));}catch(_){}
+  }
+  function resolveTeam(team,catalogue,league){
+    const byId=new Map(catalogue.filter(t=>t.image&&!t.id.startsWith('country-')&&t.type!=='country').map(t=>[t.id,t]));
+    const rawId=String(team?.id||'').trim();
+    const saved=savedLinks[linkKey(team,league)];
+    if(byId.has(saved))return saved;
+    if(byId.has(rawId))return rawId;
+    const allowed=set=>[...(set||[])].filter(id=>byId.has(id));
+    const unique=set=>{const ids=allowed(set);return ids.length===1?ids[0]:'';};
+    const known=unique(aliasesExact.get(normalize(rawId)));
+    if(known)return known;
+    const fields=[team?.name,team?.displayName,team?.shortName,team?.fullName,team?.nameEn,team?.slug,team?.englishName].filter(Boolean);
+    const exactMatches=new Set(),looseMatches=new Set();
+    for(const raw of fields){
+      const [exact,loose]=variants(raw);
+      if(!exact)continue;
+      for(const id of allowed(aliasesExact.get(exact)))exactMatches.add(id);
+      if(!aliasesExact.has(exact))for(const t of byId.values()){
+        if([t.id,t.name,t.nameEn].some(n=>normalize(n)===exact))exactMatches.add(t.id);
       }
+      for(const id of allowed(aliasesLoose.get(loose||exact)))looseMatches.add(id);
+      for(const t of byId.values())if([t.id,t.nameEn].some(n=>variants(n).includes(loose||exact)))looseMatches.add(t.id);
     }
-    for(const raw of [team?.id,name]){
-      if(byId.has(raw))return raw;
-      const keys=variants(raw);
-      for(const key of keys){
-        const matches=[...byId.values()].filter(t=>[...variants(t.id),...variants(t.nameEn)].includes(key));
-        if(matches.length===1)return matches[0].id;
-      }
-      const exact=[...byId.values()].filter(t=>t.name===raw);
-      if(exact.length===1)return exact[0].id;
-    }
-    return '';
+    if(exactMatches.size)return exactMatches.size===1?[...exactMatches][0]:'';
+    return looseMatches.size===1?[...looseMatches][0]:'';
   }
   const iranDay = now => {
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
@@ -300,7 +762,38 @@
       item.append(button);
       if(!available){
         const reason=!row.left||!row.right||row.left===row.right?'لوگوی یکی از تیم‌ها در بانک تطبیق داده نشد':'ساعت مسابقه هنوز مشخص نیست';
-        item.append(el('div','smart-unavailable',reason+' · افزودن خودکار ممکن نیست'));
+        item.append(el('div','smart-unavailable',reason));
+        if(!row.left||!row.right||row.left===row.right){
+          const editor=el('div','smart-logo-editor');
+          editor.style.cssText='display:grid;gap:8px;padding:8px 12px 12px';
+          const choices=teams.filter(t=>t.image&&!t.id.startsWith('country-')&&t.type!=='country').sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+          for(const [side,upstream] of [['left',row.home],['right',row.away]]){
+            if(row[side]&&row.left!==row.right)continue;
+            const label=el('label','', 'انتخاب لوگو: '+(upstream?.name||'تیم نامشخص'));
+            const select=el('select');select.style.cssText='width:100%;font:inherit;color:inherit;background:var(--input);border:1px solid var(--edge);border-radius:8px;padding:8px';
+            select.append(new Option('انتخاب از بانک لوگوها',''));
+            for(const t of choices)select.append(new Option(t.name,t.id));
+            select.value=row[side]||'';
+            const save=el('button','btn secondary','ذخیره تطبیق');save.type='button';
+            save.disabled=!select.value||select.value===row[side==='left'?'right':'left'];
+            select.addEventListener('change',()=>{save.disabled=!select.value||select.value===row[side==='left'?'right':'left'];});
+            save.addEventListener('click',()=>{
+              const id=select.value;
+              if(!choices.some(t=>t.id===id)||id===row[side==='left'?'right':'left'])return;
+              rememberTeam(upstream,row.league,id);
+              for(const other of rows){
+                if(other.league!==row.league)continue;
+                const before=[other.left,other.right];
+                other.left=resolveTeam(other.home,teams,other.league);
+                other.right=resolveTeam(other.away,teams,other.league);
+                if(before[0]!==other.left||before[1]!==other.right){if(!eligible(other))other.selected=false;cardViews.delete(other);}
+              }
+              renderRows();
+            });
+            label.append(select);editor.append(label,save);
+          }
+          item.append(editor);
+        }
         button.title=reason;
       }
       syncCard();cardViews.set(row,{sync:syncCard,node:item,number});
@@ -401,7 +894,7 @@
         const previous=new Map(rows.filter(r=>r.league===league).map(r=>[r.id,r]));
         const incoming=new Map();
         for(const m of matches){
-          const left=resolveTeam(m.homeTeam,teams),right=resolveTeam(m.awayTeam,teams),time=timeLabel(m.startTime);
+          const left=resolveTeam(m.homeTeam,teams,league),right=resolveTeam(m.awayTeam,teams,league),time=timeLabel(m.startTime);
           const row={id:m.id,league,left,right,time,sortTime:typeof m.startTime==='string'&&Number.isFinite(Date.parse(m.startTime))?new Date(m.startTime).toISOString():'9999',home:m.homeTeam,away:m.awayTeam,selected:false};
           row.selected=Boolean(previous.get(m.id)?.selected&&eligible(row));incoming.set(m.id,row);
         }
