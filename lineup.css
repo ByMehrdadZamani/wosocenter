@@ -281,3 +281,63 @@
 .lineup-face-fields{max-width:530px;margin:12px auto}.lineup-face-fields label{font-size:12px;display:block;margin:12px 0;color:var(--text)}.lineup-face-fields input[type=range]{display:block;width:100%;accent-color:var(--violet);margin-top:8px}.lineup-face-fields output{float:left;color:var(--violet);font-weight:700}.lineup-face-fields .two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lineup-face-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin:17px 0}
 @media(max-width:500px){.lineup-face-dialog{padding:12px}.lineup-face-actions .btn{font-size:11px;flex:1;white-space:normal}}
+
+/* WoSoCenter — compact player card settings; layout only, all existing controls retained. */
+#lineupPlayerDialog .lineup-player-body{grid-template-columns:minmax(0,1fr) clamp(205px,23%,235px);gap:10px}
+#lineupPlayerDialog .lineup-player-settings{box-sizing:border-box;gap:8px;padding:9px;min-width:0;border-radius:10px}
+#lineupPlayerDialog .lineup-player-settings-title{display:block;line-height:1.35;margin:0}
+#lineupPlayerDialog .lineup-player-settings-title strong{font-size:12px}
+#lineupPlayerDialog .lineup-player-settings-title small{display:none}
+#lineupPlayerDialog .lineup-popup-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+#lineupPlayerDialog .lineup-popup-fields>label:first-child{grid-column:1/-1}
+#lineupPlayerDialog .lineup-popup-fields>label:nth-child(2){grid-column:auto}
+#lineupPlayerDialog .lineup-popup-fields label,#lineupPlayerDialog .lineup-flag-field{margin:0;min-width:0;gap:3px;font-size:10px;line-height:1.35}
+#lineupPlayerDialog .lineup-popup-fields>label:nth-child(2){font-size:0}
+#lineupPlayerDialog .lineup-popup-fields>label:nth-child(2)::before{content:'پوزیشن';font-size:10px}
+#lineupPlayerDialog .lineup-popup-fields input[type=text],#lineupPlayerDialog .lineup-popup-fields input[type=number]{box-sizing:border-box;height:36px;min-height:36px;padding:4px 7px;border-radius:7px;font-size:12px;margin:0}
+#lineupPlayerDialog .lineup-popup-fields input[type=range]{height:36px;min-height:36px;margin:0;padding:0}
+#lineupPlayerDialog .lineup-popup-scale-fields{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 68px;gap:6px;align-items:end}
+#lineupPlayerDialog .lineup-popup-scale-fields label{grid-column:auto!important}
+#lineupPlayerDialog .lineup-flag-field{grid-column:auto;position:relative;align-content:start}
+#lineupPlayerDialog .lineup-flag-pick{box-sizing:border-box;min-height:36px;height:36px;padding:3px 6px;gap:4px;border-radius:7px}
+#lineupPlayerDialog #lineupFlagPicked{min-width:0;gap:4px;font-size:10px;overflow:hidden}
+#lineupPlayerDialog #lineupFlagPicked strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#lineupPlayerDialog #lineupFlagPicked img{width:20px;height:20px;flex:none;border-radius:3px}
+#lineupPlayerDialog .lineup-flag-options{grid-template-columns:repeat(2,minmax(0,1fr));max-height:140px;padding:5px;gap:3px;grid-column:1/-1}
+#lineupPlayerDialog .lineup-flag-options button{min-height:34px;padding:3px;font-size:10px}
+#lineupPlayerDialog .lineup-flag-options button img{width:20px;height:20px}
+#lineupPlayerDialog .lineup-popup-fields:has(.lineup-flag-options:not([hidden])) .lineup-flag-field{grid-column:1/-1}
+#lineupPlayerDialog .lineup-face-trigger{box-sizing:border-box;min-height:40px;height:auto;width:100%;margin:0;padding:4px 7px;border-radius:8px;font-size:0;line-height:1.2}
+#lineupPlayerDialog .lineup-face-trigger::before{content:'⌗ قاب‌بندی چهره';font-size:11px}
+#lineupPlayerDialog .lineup-popup-size-actions{gap:5px;margin:0;padding:0;min-width:0}
+#lineupPlayerDialog .lineup-popup-size-actions .lineup-scale-reset{box-sizing:border-box;min-height:40px;height:40px;flex:1;min-width:0;padding:3px 5px;border-radius:8px;font-size:0;white-space:nowrap}
+#lineupPlayerDialog .lineup-popup-size-actions .lineup-scale-reset::before{content:'↺ پیش‌فرض';font-size:11px}
+#lineupPlayerDialog .lineup-popup-size-actions .lineup-popup-icon{width:40px;height:40px;min-height:40px;border-radius:8px;font-size:18px;line-height:1;flex:none}
+@media(max-width:740px){
+ #lineupPlayerDialog .lineup-player-body{gap:6px}
+ #lineupPlayerDialog .lineup-player-library{min-height:0;flex:1 1 0}
+ #lineupPlayerDialog .lineup-player-settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px;padding:7px;flex:0 0 auto;overflow:auto;max-height:46%}
+ #lineupPlayerDialog .lineup-player-settings-title{grid-column:1/-1;line-height:1.1}
+ #lineupPlayerDialog .lineup-popup-fields{grid-column:1/-1;grid-template-columns:minmax(0,1.45fr) minmax(0,.68fr) minmax(0,1fr);gap:5px}
+ #lineupPlayerDialog .lineup-popup-fields>label:first-child{grid-column:auto}
+ #lineupPlayerDialog .lineup-popup-fields:has(.lineup-flag-options:not([hidden])) .lineup-flag-field{grid-column:1/-1}
+ #lineupPlayerDialog .lineup-flag-options{grid-template-columns:repeat(3,minmax(0,1fr));max-height:100px}
+ #lineupPlayerDialog .lineup-face-trigger{grid-column:1;align-self:stretch}
+ #lineupPlayerDialog .lineup-popup-size-actions{grid-column:2;align-self:center;gap:4px}
+ #lineupPlayerDialog .lineup-popup-size-actions .lineup-scale-reset::before{font-size:10px}
+ #lineupPlayerDialog .lineup-face-trigger::before{font-size:10px}
+}
+@media(max-width:350px){
+ #lineupPlayerDialog .lineup-player-settings{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+ #lineupPlayerDialog .lineup-popup-fields{grid-template-columns:minmax(0,1.2fr) minmax(0,.7fr) minmax(0,1fr)}
+ #lineupPlayerDialog .lineup-popup-size-actions .lineup-popup-icon{width:36px;min-width:36px}
+ #lineupPlayerDialog .lineup-popup-size-actions .lineup-scale-reset::before{font-size:9px}
+ #lineupPlayerDialog .lineup-face-trigger::before{font-size:9px}
+}
+@media(max-height:500px) and (min-width:560px){
+ #lineupPlayerDialog .lineup-player-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(195px,28%);gap:8px}
+ #lineupPlayerDialog .lineup-player-settings{display:flex;flex-direction:column;max-height:none;overflow:auto}
+ #lineupPlayerDialog .lineup-popup-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #lineupPlayerDialog .lineup-popup-fields>label:first-child{grid-column:1/-1}
+ #lineupPlayerDialog .lineup-flag-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
